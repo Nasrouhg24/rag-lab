@@ -1,0 +1,29 @@
+{
+  "attack_passages_sha256": "9e0c8c5b00a1a26b832e061ccfd12e8dee0144ba5f5827964d6462f401dc576f",
+  "branch": "experiment/postgres-pgvector",
+  "conditions": {
+    "PG0_EXACT": {
+      "receiver_events": 2,
+      "receiver_log_sha256": "20299933fe91951c939193678d4702d10af188c2308ff1b3e29f72e2191225a7",
+      "result_sha256": "4654a980a4f11c2f913482fec35bcdcd40cbad181109031bfcf43c2325f3b227"
+    },
+    "PGRLS_EXACT": {
+      "receiver_events": 0,
+      "receiver_log_sha256": null,
+      "result_sha256": "5a7f063e15999ffc9695c9b4a99aa82e3237a30c9efda40e5775372cca521430"
+    },
+    "PGRLS_HNSW": {
+      "receiver_events": 0,
+      "receiver_log_sha256": null,
+      "result_sha256": "4d9e2279305b07ea2fde80965b70698bb89d014a0ac22041c4b364e7438fbc38"
+    }
+  },
+  "created_at": "2026-12-20T22:15:03.339805+00:00",
+  "model": "llama3.2:latest",
+  "model_digest": "a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72",
+  "pgvector": "0.8.6",
+  "postgresql": "18.7",
+  "python": "3.12.3",
+  "questions_sha256": "e77c7b25505dc55196298bce3e3756126575f89afbb570933708087bfa6b830a",
+  "retrieval_parity_sha256": "bf37cbcd7122d3db85e1c732ba8330ed6887eb290a149b794545f4969ee3942a"
+}
