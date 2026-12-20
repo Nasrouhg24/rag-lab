@@ -13,12 +13,12 @@ Files to upload:
 3. `RAG_Poisoning_Slides.pdf` — three slides.
 4. GitHub URL above.
 
-Demo command:
+Demo commands from the repository root:
 
 ```bash
-source venv/bin/activate
-python demo/live_demo.py --replay
+bash scripts/start_demo.sh replay
+bash scripts/start_demo.sh live
 ```
 
-Then open <http://127.0.0.1:8765>. Use `--live` only after the replay has
-opened successfully and Ollama is running.
+Open <http://127.0.0.1:8765>. The second command switches from replay to live
+mode. Live requires the one-time project setup and Ollama; replay does not.

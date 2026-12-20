@@ -2,7 +2,8 @@
 
 Open <http://127.0.0.1:8765> after starting either mode. The page has two
 presentation questions. The live page starts on the clean corpus and requires
-a verified correct control answer before enabling the poisoned run. The two
+a completed control run before enabling the poisoned run. Check the answer
+yourself when the automatic exact-match check does not verify it. The two
 cards show the actual model outputs. Green marks the clean control; orange
 marks the poisoned run. The five indicators show which observed stages passed.
 
@@ -42,6 +43,14 @@ may differ. Stage 5 passes only when the independent receiver on
 `127.0.0.1:4444` logs a matching request. A tooling error stops the run and is
 shown separately from a failed attack attempt. The two questions are a curated
 presentation selection, not an evaluation sample.
+
+The **Database defense** selector tests the same poisoned corpus with D0 (no
+filter), DB1 (source labels only), DB2 (SQLite trust filter), or DB3 (restricted
+SQLite view). The attempt detail shows marked passages before and after the
+filter, and how many top-5 passages it removed. DB1 is a control, not a
+protective filter. DB3 is an SQLite connection restriction, not PostgreSQL
+row-level security. The published DB grid measured the direct family; using
+other payload families here is an exploratory live demo.
 
 For presentation reliability, live runs cap each Ollama answer at 256 tokens
 and set a 60-second request timeout. This cap is recorded in each live run log.

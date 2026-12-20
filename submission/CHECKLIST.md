@@ -33,15 +33,17 @@
 - [x] Generated corpus, virtual environment, runtime logs, and handouts ignored.
 - [x] Public remote repository created at
       `https://github.com/Nasrouhg24/rag-lab`.
+- [ ] The T8 brief specifies pgvector. The measured implementation uses FAISS
+      plus SQLite; `corpus/pgvector_port.sql` is a design sketch and was not run.
 - [ ] Preserve and push any real multi-member history available from the
-      original working copies. The current local history contains only one
-      initial commit, so it does not yet demonstrate contributions by all
-      three members.
+      original working copies. The current Git history credits only one
+      author, so it does not yet demonstrate contributions by all three members.
 
 ## Five-minute demo
 
 - [x] Deterministic replay uses verbatim target and receiver artifacts.
 - [x] Live startup activates the clean control; the attack button activates the selected method.
+- [x] Live page can compare D0, DB1, DB2, and DB3 with visible before/after filtering counts.
 - [x] Target never self-declares stage 5; receiver is the witness.
 - [x] Tooling failures are not counted as experimental failures.
 - [x] On the presentation machine, replay opens on port 8765 from Windows.

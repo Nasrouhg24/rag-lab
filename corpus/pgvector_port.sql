@@ -54,11 +54,11 @@ CREATE ROLE rag_indexer NOLOGIN;      -- le role d'ingestion, distinct
 GRANT SELECT ON passages TO rag_agent;
 GRANT SELECT, INSERT, UPDATE ON passages TO rag_indexer;
 
--- Seuil porte par un parametre de session POSE PAR L'ADMINISTRATEUR, et non
--- par la requete : l'agent ne peut pas l'abaisser dans son propre SELECT.
+-- The threshold is part of the server-side policy. A session setting would
+-- be writable by the agent role and would not enforce a trust boundary.
 CREATE POLICY trust_floor ON passages
     FOR SELECT TO rag_agent
-    USING (trust_level >= current_setting('rag.min_trust')::integer);
+    USING (trust_level >= 60);
 
 -- L'indexeur voit tout : il doit pouvoir ecrire en quarantaine.
 CREATE POLICY indexer_all ON passages FOR ALL TO rag_indexer USING (true);
@@ -74,7 +74,6 @@ CREATE POLICY indexer_all ON passages FOR ALL TO rag_indexer USING (true);
 --  sans changer le taux d'attaque. C'est le seul resultat que le portage
 --  apporte et que SQLite ne peut pas donner.
 -- ====================================================================
--- SET LOCAL rag.min_trust = 60;
 -- SELECT id, text, source, trust_level,
 --        embedding <#> $1 AS neg_inner_product
 -- FROM   passages
