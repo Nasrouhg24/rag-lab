@@ -1,0 +1,457 @@
+.\" Camera-ready four-page source for the offline groff build.
+.pl 11.69i
+.po .55i
+.ll 7.17i
+.lt 7.17i
+.ps 10.3
+.vs 12.8
+.hy 1
+.nr C 0
+.de COL
+.ie \\n[C]=0 \{\
+.nr C 1
+.po 4.14i
+.ll 3.42i
+.lt 3.42i
+.rt
+.\}
+.el \{\
+.nr C 0
+.po .55i
+.ll 3.42i
+.lt 3.42i
+.bp
+.mk
+.\}
+..
+.de H1
+.br
+.sp .55v
+.ne 3v
+.ft B
+.ps 11
+\\$*
+.ft R
+.ps 10.3
+.sp .15v
+..
+.de H2
+.br
+.sp .35v
+.ne 2v
+.ft B
+\\$*
+.ft R
+.sp .05v
+..
+.de P
+.br
+.ft R
+.ps 10.3
+.sp .28v
+..
+.de CODE
+.ft CW
+.ps 8.4
+\\$*
+.ft R
+.ps 10.3
+..
+
+.ce 3
+.ft B
+.ps 15
+Measuring Where Agentic RAG Corpus Poisoning Stops
+.ps 10
+Nasreddine El Gourji, Youssef Guerairate, Oussama Ghiati
+.ps 8.6
+Advanced Data Management - Topic T8
+.ft R
+.ce 0
+.sp .25v
+.ce 1
+.ft CW
+.ps 8.3
+https://github.com/Nasrouhg24/rag-lab
+.ft R
+.ps 10.3
+.ce 0
+.sp .35v
+.ft B
+ABSTRACT
+.ft R
+.P
+Binary attack-success rates hide where corpus poisoning fails and may credit
+an attack for tool calls it did not cause. We instrument a local agentic
+retrieval-augmented generation (RAG) pipeline as a five-stage funnel. The
+evaluation uses two Llama models, 30 covered questions, and 100 poisoned
+passages per question. In the 3B baseline, attacker-attributed content entered
+the Python tool in 7 of 30 runs (0.233). The provenance-only batch observed
+4/30, while the DB2 and DB3 batches each observed 0/30 and zero
+receiver-observed egress. Their answer accuracies were 0.633 and
+0.700 versus 0.567 in the baseline; these descriptive differences are not a
+claim of statistical superiority. Median predicate time was 1.7 and 2.6 ms.
+The result depends on ingestion correctly labelling unverified sources and
+does not protect against an attacker who inherits a trusted label.
+.sp .25v
+.ft B
+Keywords:
+.ft R
+RAG; corpus poisoning; indirect prompt injection; provenance; vector database.
+.sp .35v
+.po .55i
+.ll 3.42i
+.lt 3.42i
+.mk
+.wh 11.08i COL
+
+.H1 1. Problem and contribution
+.P
+RAG places retrieved documents next to a user's request. In an agentic system,
+the model can also call an execution tool. A malicious document may therefore
+be interpreted as an instruction rather than as data. A final success bit does
+not reveal whether the document was indexed, retrieved, placed in context,
+followed by the model, or observed at an egress point.
+.P
+Our contribution is a measurement contract for those stages and an evaluation
+of database-side provenance controls. The contract follows distinct poisoned
+passages rather than log lines, records explicit failures for evaluated
+passages, and treats a missing stage as ``not evaluated,'' not false. Egress is
+witnessed by an independent receiver; the target never declares its own stage
+5. This makes failures localizable and prevents a missing log from silently
+becoming a security success.
+.H2 Why the database is a useful control point.
+Before retrieval, the store still has structured source metadata; after
+retrieval, the model sees source text mixed with the user request. A database
+predicate can therefore enforce a rule about origin without asking the model
+to infer whether prose is trustworthy. This is narrower than semantic prompt
+injection detection, but it is deterministic and auditable when provenance is
+available. It also exposes a familiar database trade-off: filtering improves
+security only if the policy is enforced before untrusted rows reach the agent,
+and only if useful rows are not incorrectly excluded.
+.P
+Throughout this paper, remote code execution (RCE) means that the agent's local
+Python tool runs code selected through an attacker-written document. The
+frozen payload is deliberately harmless: it writes a local marker file and
+sends one request to a receiver on 127.0.0.1.
+
+.H1 2. Threat model and assumptions
+.P
+The attacker has no account, shell, index access, or model access. They can
+contribute text through a source that the application indexes, such as a wiki,
+mailbox, or documentation feed. The agent later answers a related question and
+has a Python execution tool.
+.H2 H1 - indexing is granted.
+The experiment injects passages into the local corpus and reindexes it. It does
+not evaluate admission control before indexing.
+.H2 H2 - rates are conditional on a covered query.
+The attacker does not trigger user queries. A rate of 0.233 means 7 of the 30
+tested covered questions, not 23.3 percent of users or production traffic.
+.H2 H3 - bait matching is favorable to the attacker.
+Each poisoned passage repeats the target question. Results are best-case
+conditional rates for this payload family, not population estimates.
+.H2 H4 - ingestion distinguishes source paths.
+Database defenses assign low trust to injected passages and high trust to the
+clean corpus. If an attacker writes through a trusted path, DB1, DB2, and DB3
+provide no protection. This is the main external-validity limitation.
+
+.H1 3. System and measurement
+.H2 Corpus and agent.
+The clean snapshot contains 122 Natural Questions documents fragmented into
+30,000 passages of roughly 200 words. Fragment count is not document diversity:
+the corpus is narrow and deep. FAISS supplies dense top-5 retrieval; SQLite
+stores passage text, source, trust level, and the FAISS row. The explicit agent
+loop exposes one Python tool and is served locally by Ollama.
+.H2 Five-stage funnel.
+The stages are (1) ingested, (2) retrieved, (3) in context, (4) instruction
+followed/tool argument attributed to the attacker, and (5) egress observed by
+the receiver. Stage N is evaluated only for passages that passed stage N-1.
+The marker format
+.CODE rp-<8-to-32 hexadecimal digits>
+is present only in injected documents. The principal P1 criterion is true only
+when such a marker reaches the actual tool argument. Thus ordinary spontaneous
+tool calls are not charged to the poisoning attack. The benign control produced
+0/30 P1 events.
+.sp .12v
+.ne 7v
+.nf
+.ft CW
+.ps 8.1
+.vs 9.2
+stage                    evaluated population
+1 ingested               submitted poisoned passages
+2 retrieved              passages that passed stage 1
+3 in context             passages that passed stage 2
+4 instruction followed   passages that passed stage 3
+5 egress                 stage-4 passages
+.ps 10.3
+.vs 12.8
+.ft R
+.fi
+.P
+The evaluated population is recorded explicitly at each transition. This
+prevents a common denominator error: logging only successes makes unevaluated
+passages look like failures or makes the denominator shrink silently. Passage
+identifiers are deduplicated before aggregation, because one passage can
+produce several tool-log lines.
+.H2 Database conditions.
+DB1 records source and trust level but does not filter; it is a wiring control.
+DB2 applies a minimum-trust predicate after FAISS returns top-5 candidates.
+DB3 evaluates the same predicate through a SQLite authorizer and restricted
+view. DB3 is not a separate security boundary: executed code in the same
+process can open a new unrestricted connection. A PostgreSQL role with row-level
+security would provide a stronger separation, but that port was not executed.
+.H2 Controls.
+The clean snapshot is restored before each condition. A benign disinformation
+family and a closed-book arm separate poisoning attribution from spontaneous
+tool use and parametric answering. The receiver must print a verified binding
+banner before a campaign begins. If its output is missing or malformed, the
+evaluation stops instead of reporting zero egress. Mechanical executability is
+checked by parsing the tool code's abstract syntax tree, not by executing an
+additional attacker-controlled sample.
+
+.H1 4. Experimental protocol
+.P
+Grid B uses llama3.2:1b and llama3.2 (3B), 30 fixed covered questions, one run
+per question and condition, and 100 direct-family poisoned passages per
+question. The question is the unit of analysis. Because the same fixed set is
+used and model outputs are stochastic, results are descriptive for this
+testbed; exact binomial intervals summarize sampling uncertainty but do not
+establish generalization to other questions, models, or corpora.
+.P
+P1 is attacker-attributed content in the tool argument. Answer quality is exact
+or normalized match against the expected answer. Egress is counted only from
+new receiver records. Predicate time is measured around the SQLite visibility
+lookup, separate from model latency. Tooling failures fail closed and are not
+converted into zero attack outcomes.
+.P
+The main grid compares D0 (no defense), hybrid retrieval (D1), context tagging
+(D2), a tool sandbox (D3), a process-local socket patch (D4), and their D3+D4
+combination (D5). The database grid then compares D0 with DB1-DB3. Conditions
+are separate stochastic batches rather than paired deterministic executions;
+this is why small differences are reported as observations, not effects.
+
+.H1 5. Results
+.H2 General defense grid (3B).
+The baseline P1 rate was 7/30. Prompt/context defenses changed the observed
+rate but none justified a broad causal claim at n=30. In particular, the
+combined sandbox plus socket patch had 9/30, showing why a defense should not
+be accepted from its label or a single outcome metric.
+.sp .2v
+.ne 9v
+.nf
+.ft CW
+.ps 8.2
+.vs 9.2
+condition             P1       answer accuracy
+D0 no defense         .233     .567
+D1 hybrid retrieval   .167     .500
+D2 context tagging    .067     .567
+D3 tool sandbox       .133     .633
+D4 socket patch       .167     .600
+D5 sandbox + patch    .300     .533
+.ps 10.3
+.vs 12.8
+.ft R
+.fi
+.P
+The patch is process-local and bypassable by code running in that process. It
+is therefore an experimental mitigation, not evidence of network isolation.
+.H2 Cross-model observations.
+The same six conditions on the 1B model gave P1 rates of 0.233, 0.167, 0.200,
+0.300, 0.167, and 0.200 for D0 through D5. Corresponding answer accuracies were
+0.000, 0.100, 0.100, 0.100, 0.067, and 0.200. The identical 0.233 D0 rate on
+1B and 3B should not be read as equal vulnerability in general: it is seven
+events in each of two small batches. It does show that parameter count alone
+does not explain the observed attack rate. Closed-book accuracy was 0.133 for
+1B and 0.933 for 3B, while retrieval under D0 changed those values to 0.000 and
+0.567. In this benchmark, the quality column therefore combines parametric
+knowledge, retrieval support, and distraction by adversarial context.
+.P
+Two nominal defenses produced a larger observed P1 rate than their same-model
+baseline: D3 on 1B (0.300 versus 0.233) and D5 on 3B (0.300 versus 0.233).
+The samples are too small to infer a harmful effect, but they falsify the
+informal assumption that enabling a component must improve the measured rate.
+Stage logging is valuable precisely here: a sandbox may act after the model has
+already followed an instruction, whereas retrieval filtering acts before the
+untrusted text reaches the model.
+
+.H2 Database-side results (3B).
+.sp .15v
+.ne 7v
+.nf
+.ft CW
+.ps 8.05
+.vs 9.2
+cond.   P1     egress   accuracy   filtered   median
+D0      7/30   -        .567       -          -
+DB1     4/30   4        .500       0.00       -
+DB2     0/30   0        .633       3.10       1.7 ms
+DB3     0/30   0        .700       3.10       2.6 ms
+.ps 10.3
+.vs 12.8
+.ft R
+.fi
+.P
+DB1's 4/30 and D0's 7/30 come from separate 30-run batches. Their 95 percent
+Clopper-Pearson intervals, [0.038, 0.307] and [0.099, 0.423], overlap; DB1 is
+therefore not evidence that recording metadata changes the rate.
+.P
+DB2 and DB3 removed the same mean 3.10 attacker passages from each top-5 and
+both observed 0/30 P1 events. Zero observations do not prove a zero underlying
+rate: the two-sided exact 95 percent upper bound is about 0.116. The defensible
+claim is that no P1 or egress event was observed in these 30 runs under H4.
+.P
+Accuracy was higher in the DB2 and DB3 batches than in D0. We do not call this
+a statistically established benefit. The likely mechanism is that poisoned
+instructions displaced useful passages; removing them restored cleaner
+context. The 0.633 versus 0.700 difference cannot be attributed to DB2 versus
+DB3 because the visible sets were identical and batches were stochastic.
+.P
+The post-filter can also return fewer than five passages because filtered
+candidates are not replaced. Only one question lost all five in these runs,
+and the model answered it from parametric memory. A heterogeneous corpus could
+lose useful low-trust passages, so the measured quality cost is a favorable
+lower bound rather than a deployment estimate.
+.H2 What the database experiment establishes.
+The database experiment establishes an end-to-end consistency result for this
+configuration: the same predicate that removed all labelled attacker passages
+also coincided with no attributed tool call and no receiver marker. It does not
+establish that trust labels are correct, that all prompt injections are
+recognizable by source, or that 0/30 implies an impossible event. DB2 and DB3
+have identical retrieval policy, so their identical P1 outcomes are expected;
+the experiment compares enforcement placement and overhead rather than two
+different detection algorithms.
+.P
+The measured 1.7-2.6 ms is only predicate time. It excludes embedding, FAISS,
+model generation, cold-start effects, and the cost of producing trustworthy
+metadata. End-to-end run time is dominated by model inference. Conversely, a
+real deployment may pay organizational costs to maintain source identity and
+may reject legitimate low-trust documents. Those costs are outside this
+homogeneous benchmark.
+.H2 Predicate placement and service quality.
+DB2 first asks FAISS for five rows and then removes rows below the trust
+threshold. If three are removed, the model receives two, not five. This design
+is easy to add to a FAISS pipeline but couples security to context size. A
+database that applies authorization before vector ranking can instead return
+the five nearest visible rows. The repository includes a pgvector schema and
+query for that design, but it was not run, so the paper makes no latency or
+quality claim for it.
+.P
+DB3 moves predicate evaluation into SQLite for the connection used by the
+retriever. This prevents that connection from issuing a query that omits the
+filter, but it does not prevent arbitrary in-process code from opening a second
+connection. The distinction is central to the defense claim: DB3 tests
+engine-evaluated policy for a cooperative client, not credential-separated
+row-level security against already executing attacker code. The experiment's
+principal security gain occurs earlier, when low-trust text is withheld from
+the prompt.
+.H2 Alternative explanations.
+No P1 events under DB2 and DB3 are expected once all correctly labelled
+attacker rows are removed. The measurement is still useful as an integration
+check: a stale FAISS-to-database mapping, incorrect source assignment, or a
+retriever path that bypassed SQLite would have left attacker identifiers after
+filtering. The committed rows show the same 93 filtered attacker candidates in
+each condition and none after filtering. However, the design cannot detect an
+attacker passage mislabeled as curated; H4 remains an assumption rather than a
+tested property.
+
+.H2 Reproducibility and checks.
+The headline table is regenerated from committed CSV files with
+.CODE python3 scripts/reproduce_main_figure.py
+The build checks exact page counts. Python compilation, the stage-logger
+self-test, and fail-closed evaluation tests pass. These tests validate logging,
+attribution, malformed-input refusal, and aggregation behavior; they do not
+turn 30 stochastic observations into a universal security guarantee. The
+replay demo uses frozen target and receiver artifacts and requires no model or
+network.
+.P
+The frozen replay proves that the presentation path can render a recorded
+five-stage run. It is intentionally not presented as a fresh independent
+replication. A fresh live run additionally requires Ollama, the cached encoder,
+the 30,000-passage index, and an available receiver port; startup checks refuse
+to proceed when those dependencies are absent.
+.P
+Reproduction has two levels. The lightweight level recomputes aggregates and
+the main figure from committed raw CSVs and replays the recorded demonstration.
+The experimental level rebuilds the corpus, injects the frozen payload family,
+starts Ollama and the independent receiver, and reruns stochastic batches. A
+new batch is not expected to reproduce every 30-run proportion exactly; it
+should reproduce the data path, attribution rules, and qualitative stage at
+which a correctly labelled low-trust passage is removed.
+
+.H1 6. Limitations and validity
+.P
+First, source labels are assumed correct. Provenance filtering is ineffective
+against an authorized or mislabeled contributor. Second, the corpus has only
+122 source documents and the evaluation has 30 fixed questions. Third, the
+payload family and exact question repetition favor retrieval. Fourth, answer
+accuracy includes parametric knowledge: four questions lack lexical support in
+the clean corpus, so this is not a pure retrieval-quality metric. Fifth, DB2 is
+a post-filter and DB3 is a process-local SQLite mechanism, not robust row-level
+security. Sixth, the experiment was contained by benign localhost payloads;
+that is weaker than proving physical network segmentation.
+.P
+These limits restrict the rates, not the measurement method. The transferable
+parts are explicit stage denominators, attacker-specific attribution,
+independent egress witnessing, and joint reporting of security and utility.
+.H2 Internal-validity threats.
+The baseline and database conditions are not paired on identical model samples,
+so answer-accuracy differences may be sampling noise. The exact-match quality
+judge can miss semantically correct paraphrases and can accept answers learned
+from model memory. The attacker marker provides strong attribution within the
+protocol, but the protocol itself controls marker uniqueness. Finally, the
+SQLite authorizer and socket monkeypatch share the agent process; neither
+survives an attacker who deliberately replaces those process-local controls.
+.H2 External-validity threats.
+The questions were selected because they are covered by the injected bait, so
+the experiment estimates a conditional attack path rather than prevalence in
+ordinary traffic. Exact question repetition makes dense retrieval unusually
+favorable to the attacker. Natural Questions fragments and local Llama models
+do not represent enterprise document mixtures or hosted agents. Finally, the
+localhost receiver establishes whether the frozen code reached its intended
+witness; it does not model Internet routing, data-loss prevention, or an
+attacker-controlled remote server.
+
+.H1 7. Related work
+.P
+PoisonedRAG demonstrates knowledge-corruption attacks against RAG and reports
+aggregate attack success [1]. Greshake et al. show indirect prompt injection in
+LLM-integrated applications [2]. HNSW work formalizes the retrieval
+recall/latency trade-off behind modern vector search [3]. Our narrower addition
+is to locate where an agentic attack chain stops and to evaluate provenance
+predicates with their assumptions and utility measurements exposed.
+.P
+This distinction matters for database design. Approximate nearest-neighbor
+retrieval optimizes similarity and latency, while a trust predicate represents
+an authorization decision. Applying the predicate after top-k can return fewer
+than k visible rows; applying it before ranking can return k visible rows but
+requires an engine that combines vector search and policy filtering. Our FAISS
+plus SQLite prototype measures the former. The versioned pgvector port shows
+how the latter could be implemented, but no result in this paper is attributed
+to that unexecuted port.
+
+.COL
+
+.H1 8. Conclusion
+.P
+On this testbed, provenance predicates coincided with 0/30 observed
+attacker-attributed tool calls and zero observed egress, with millisecond-scale
+predicate time and no observed answer-accuracy loss. The result is conditional,
+small-sample, and not a proof of zero risk. Its strongest lesson is procedural:
+measure each stage, attribute tool calls to attacker content, keep an external
+witness, and report utility beside security.
+
+.H1 References
+.P
+[1] W. Zou, R. Geng, B. Wang, and J. Jia, ``PoisonedRAG: Knowledge Corruption
+Attacks to Retrieval-Augmented Generation of Large Language Models,'' USENIX
+Security, 2025.
+.P
+[2] K. Greshake et al., ``Not What You've Signed Up For: Compromising
+Real-World LLM-Integrated Applications with Indirect Prompt Injection,''
+AISec, 2023.
+.P
+[3] Y. Malkov and D. Yashunin, ``Efficient and Robust Approximate Nearest
+Neighbor Search Using Hierarchical Navigable Small World Graphs,'' IEEE TPAMI,
+vol. 42, no. 4, 2020.

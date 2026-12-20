@@ -124,7 +124,7 @@ defenses/    independently enabled defenses
 eval/        frozen experiment and analysis programs
 data/        committed raw and aggregate measurements
 demo/        live and replay presentation
-paper/       IEEE source, LLM annex, generated PDFs
+paper/       camera-ready groff source, IEEE draft, LLM annex, generated PDFs
 slides/      three-slide HTML and PDF versions
 scripts/     experiment, reproduction, and submission commands
 ```

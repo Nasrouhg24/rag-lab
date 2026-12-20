@@ -31,7 +31,8 @@
       `python3 scripts/reproduce_main_figure.py`.
 - [x] README documents replay and live demo commands.
 - [x] Generated corpus, virtual environment, runtime logs, and handouts ignored.
-- [ ] Confirm the remote repository exists and is accessible to the instructor.
+- [x] Public remote repository created at
+      `https://github.com/Nasrouhg24/rag-lab`.
 - [ ] Preserve and push any real multi-member history available from the
       original working copies. The current local history contains only one
       initial commit, so it does not yet demonstrate contributions by all
