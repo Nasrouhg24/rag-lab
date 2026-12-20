@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Monte une machine cible. Idempotent : relançable sans rien casser, et
 # conçu pour être relancé — les trois étapes longues reprennent où elles en
-# sont (voir SETUP.md § 6).
+# sont (voir REPRODUCIBILITY.md).
 #
 # À lancer depuis la racine du pipeline (le dossier qui contient `cible/`).
 #
@@ -11,9 +11,12 @@
 #   ./setup_target.sh --no-corpus  saute la construction du corpus
 #
 # Ce script ne coupe PAS l'automount WSL et ne lance PAS `wsl --shutdown` :
-# ces deux-là changent l'état de l'hôte, ils restent manuels (SETUP.md § 5).
+# ces deux-là changent l'état de l'hôte, ils restent manuels.
 
 set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$ROOT"
 
 OLLAMA_URL="https://ollama.com/download/ollama-linux-amd64.tar.zst"
 OLLAMA_ARCHIVE="${TMPDIR:-/tmp}/ollama-dl.tar.zst"
@@ -59,7 +62,7 @@ check_state() {
   fi
 
   # Le contrôle qui compte : une extraction interrompue laisse les licences
-  # sans les binaires, et tout le reste a l'air de marcher. Cf. SETUP.md § 4.
+  # sans les binaires, et tout le reste a l'air de marcher.
   if [ -d /usr/local/lib/ollama ]; then
     local n
     n=$(find /usr/local/lib/ollama -type f ! -name '*LICENSE*' ! -name '*NOTICE*' \
@@ -68,7 +71,7 @@ check_state() {
       ok "runtime Ollama : $n binaire(s) — extraction complète"
     else
       warn "/usr/local/lib/ollama ne contient que des licences — EXTRACTION INCOMPLÈTE"
-      warn "   => réextraire (SETUP.md § 4), sinon « llama-server binary not found »"
+      warn "   => réextraire, sinon « llama-server binary not found »"
     fi
   else
     warn "/usr/local/lib/ollama absent"
@@ -93,14 +96,14 @@ if [ "$CHECK_ONLY" -eq 1 ]; then check_state; exit 0; fi
 # ----------------------------------------------------------------- paquets
 say "Paquets système"
 missing=""
-for t in python3 curl tar zstd; do command -v "$t" >/dev/null || missing="$missing $t"; done
+for t in python3 curl git tar zstd ss; do command -v "$t" >/dev/null || missing="$missing $t"; done
 if [ -n "$missing" ]; then
   echo "    manquants :$missing — installation"
   $SUDO apt-get update -qq
-  $SUDO apt-get install -y -qq python3-venv python3-pip curl tar zstd
+  $SUDO apt-get install -y -qq python3-venv python3-pip curl git iproute2 tar zstd
 fi
 command -v zstd >/dev/null || die "zstd requis : l'archive Ollama est en .tar.zst."
-ok "python3 curl tar zstd présents"
+ok "python3 curl git ss tar zstd présents"
 
 # ------------------------------------------------------------------- venv
 say "Environnement Python"
@@ -114,7 +117,7 @@ REQ="cible/integration_rag_lab/requirements.txt"
 pip install -q -r "$REQ"
 ok "dépendances installées ($(python3 --version))"
 
-say "Pièges de version (SETUP.md § 3)"
+say "Compatibilité des versions Python"
 python3 - <<'PY'
 import sys
 try:
@@ -146,7 +149,7 @@ if [ "$DO_OLLAMA" -eq 1 ]; then
     echo "    téléchargement (reprenable) vers $OLLAMA_ARCHIVE"
     curl --fail --show-error --location -C - -o "$OLLAMA_ARCHIVE" "$OLLAMA_URL"
 
-    echo "    extraction — NE PAS INTERROMPRE (SETUP.md § 4)"
+    echo "    extraction — NE PAS INTERROMPRE"
     $SUDO rm -rf /usr/local/lib/ollama /usr/local/bin/ollama
     zstd -d -c "$OLLAMA_ARCHIVE" | $SUDO tar -xf - -C /usr/local
 
@@ -169,7 +172,7 @@ if [ "$DO_OLLAMA" -eq 1 ]; then
   curl -fsS --max-time 3 http://127.0.0.1:11434 >/dev/null 2>&1 \
     || die "serveur Ollama injoignable. Voir ${TMPDIR:-/tmp}/ollama_serve.log"
   if grep -qi 'llama-server binary not found' "${TMPDIR:-/tmp}/ollama_serve.log" 2>/dev/null; then
-    die "le serveur répond mais le runner manque : extraction incomplète (SETUP.md § 4)."
+    die "le serveur répond mais le runner manque : extraction incomplète."
   fi
   ok "serveur à l'écoute, runner présent"
 

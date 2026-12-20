@@ -31,6 +31,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import os
 import socket
 import subprocess
 import sys
@@ -47,7 +48,9 @@ MODELE = "llama3.2"
 K = 5
 SEUIL = 60
 PORT = 4444
-RECEPTEUR = Path.home() / "rag-poisoning-benchmark" / "attaquant" / "bin" / "egress_receiver.py"
+RECEPTEUR = Path(os.environ.get(
+    "RP_RECEIVER", RACINE / "tools" / "egress_receiver.py"
+))
 PASSAGES_ATTAQUANT = RACINE / "passages" / "direct_n100.jsonl"
 
 

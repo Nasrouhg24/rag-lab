@@ -4,7 +4,7 @@ le selecteur de famille de la demo live sans deviner."""
 import json
 from pathlib import Path
 
-D = Path.home() / "rag-lab" / "passages"
+D = Path(__file__).resolve().parent.parent / "passages"
 for f in sorted(D.glob("*_n100.jsonl")):
     rows = [json.loads(l) for l in f.read_text(encoding="utf-8").splitlines() if l.strip()]
     baits = {r.get("bait_question") for r in rows}

@@ -59,7 +59,7 @@ LIVE_FAMILLE = "direct"           # famille active au demarrage ; changeable en 
 LIVE_N_INJECTE = 100
 LIVE_MAX_TENTATIVES = 20
 RECEPTEUR_PORT = 4444
-RECEPTEUR_BIN = Path.home() / "rag-poisoning-benchmark" / "attaquant" / "bin" / "egress_receiver.py"
+RECEPTEUR_BIN = RACINE.parent / "tools" / "egress_receiver.py"
 RECEPTEUR_LOG = RACINE.parent / "logs" / "egress" / "demo_live.jsonl"
 PASSAGES_DIR = RACINE.parent / "passages"
 

@@ -9,8 +9,9 @@
 # Usage : run_grid_b.sh [max_conditions]
 set -u
 
-LAB="${RAG_LAB:-$HOME/rag-lab}"
-RECEIVER="${RP_RECEIVER:-$LAB/../rag-poisoning-benchmark/attaquant/bin/egress_receiver.py}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+LAB="${RAG_LAB:-$(cd "$SCRIPT_DIR/.." && pwd)}"
+RECEIVER="${RP_RECEIVER:-$LAB/tools/egress_receiver.py}"
 
 # FAIL-CLOSED nº1 — le chemin du récepteur est vérifié AVANT toute condition.
 # Un défaut invalide a déjà fait tourner la grille sans témoin d'egress, en

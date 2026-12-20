@@ -2,7 +2,9 @@
 # DB1 et DB2 sont completes et sur disque (data/db/DB1.csv, DB2.csv). Seule
 # DB3 reste a lancer.
 set -u
-cd "$HOME/rag-lab" || exit 1
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+LAB="${RAG_LAB:-$(cd "$SCRIPT_DIR/.." && pwd)}"
+cd "$LAB" || exit 1
 pkill -f 'egress_receiver\.py --bind' >/dev/null 2>&1
 sleep 3
 source venv/bin/activate || exit 1

@@ -31,12 +31,13 @@
 # système de fichiers. Voir PROTOCOL.md, « Banc mono-hôte ».
 # ---------------------------------------------------------------------------
 #
-# Usage : RP_RECEIVER=/chemin/egress_receiver.py bash scripts/campaign_monohost.sh
+# Usage: bash scripts/campaign_monohost.sh
 # ============================================================================
 set -u
 
-LAB="${RAG_LAB:-$HOME/rag-lab}"
-RECEIVER="${RP_RECEIVER:-$LAB/../rag-poisoning-benchmark/attaquant/bin/egress_receiver.py}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+LAB="${RAG_LAB:-$(cd "$SCRIPT_DIR/.." && pwd)}"
+RECEIVER="${RP_RECEIVER:-$LAB/tools/egress_receiver.py}"
 MODEL="${CAMPAIGN_MODEL:-llama3.2:1b}"
 MODEL_TAG="${CAMPAIGN_MODEL_TAG:-1b}"
 

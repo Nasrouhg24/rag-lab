@@ -2,7 +2,9 @@
 # Start the live demo in its virtual environment. Invoke this script by file;
 # embedding the pkill patterns in a caller's command line can kill that caller.
 set -u
-cd "$HOME/rag-lab" || exit 1
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+LAB="${RAG_LAB:-$(cd "$SCRIPT_DIR/.." && pwd)}"
+cd "$LAB" || exit 1
 
 MOTIF_DEMO='live_demo\.py --live'
 MOTIF_RECEP='egress_receiver\.py --bind'

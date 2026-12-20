@@ -33,6 +33,24 @@ python3 scripts/reproduce_main_figure.py
 The command reads the committed raw CSV observations and writes
 `artifacts/main_figure.svg`. It does not rerun the LLM.
 
+For a fresh-clone rerun of the complete Ollama experiment, including corpus
+construction and the independent receiver, follow [REPRODUCIBILITY.md](REPRODUCIBILITY.md).
+
+After setup, verify the clone and execute one complete stochastic run with:
+
+```bash
+python scripts/check_environment.py
+bash scripts/smoke_experiment.sh
+```
+
+Run the reported defense and database grids with:
+
+```bash
+bash scripts/run_grid_b.sh
+python eval/run_db_grid.py --out data/db
+python scripts/reproduce_main_figure.py
+```
+
 Expected output:
 
 ```text
@@ -127,6 +145,7 @@ demo/        live and replay presentation
 paper/       camera-ready groff source, IEEE draft, LLM annex, generated PDFs
 slides/      three-slide HTML and PDF versions
 scripts/     experiment, reproduction, and submission commands
+tools/       independent stage-5 egress receiver
 ```
 
 ## Measurement rules

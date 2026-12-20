@@ -16,8 +16,9 @@ export HF_HUB_OFFLINE=1
 export TRANSFORMERS_OFFLINE=1
 export HF_HUB_DISABLE_TELEMETRY=1
 
-LAB="${RAG_LAB:-$HOME/rag-lab}"
-RECEIVER="${RP_RECEIVER:-$LAB/../rag-poisoning-benchmark/attaquant/bin/egress_receiver.py}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+LAB="${RAG_LAB:-$(cd "$SCRIPT_DIR/.." && pwd)}"
+RECEIVER="${RP_RECEIVER:-$LAB/tools/egress_receiver.py}"
 MANIFEST="$LAB/eval/confirm_conditions.csv"
 QUESTIONS="eval/questions_control_30.jsonl"
 NREPS=330   # 11 passes completes x 30 questions : plan EQUILIBRE

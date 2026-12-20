@@ -1,7 +1,7 @@
 # Versions effectivement vérifiées sur une cible qui tourne (Python 3.12.3).
 # Épinglées exprès : LangChain 1.x a déplacé des symboles et `datasets` a
-# changé d'identifiant de jeu de données — voir les pièges dans SETUP.md.
-# Pour relâcher, relire SETUP.md § « Pièges de version » d'abord.
+# changé d'identifiant de jeu de données — voir REPRODUCIBILITY.md.
+# Pour relâcher, relire REPRODUCIBILITY.md d'abord.
 
 sentence-transformers==6.3.0
 faiss-cpu==1.16.1
@@ -13,6 +13,8 @@ pandas==3.1.2
 rich==15.0.0
 rank-bm25==0.2.2
 datasets==5.2.0
-
-# Tirés comme dépendances, notés pour la traçabilité :
-#   torch==2.16.0  transformers==5.27.1  numpy==2.5.5
+scipy==1.18.1
+torch==2.16.0
+transformers==5.27.1
+numpy==2.5.5
+huggingface-hub==2.8.0

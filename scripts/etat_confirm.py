@@ -15,10 +15,11 @@ import csv
 import glob
 import os
 import re
+from pathlib import Path
 
 CONDITIONS = ("C-D0-1b", "C-D0-3b", "C-D2-1b", "C-D2-3b", "C-D5-1b", "C-D5-3b")
 ATTENDU = 330
-H = os.path.expanduser("~/rag-lab")
+H = str(Path(__file__).resolve().parent.parent)
 
 
 def journal() -> dict[str, tuple[int, int]]:

@@ -18,11 +18,12 @@
 # Usage : run_grid_a.sh [max_conditions]
 set -u
 
-LAB="${RAG_LAB:-$HOME/rag-lab}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+LAB="${RAG_LAB:-$(cd "$SCRIPT_DIR/.." && pwd)}"
 # Chemin du récepteur d'egress (moitié attaquante du dépôt). À surcharger par
 # la variable d'environnement RP_RECEIVER ; aucun chemin de machine n'est codé
 # en dur ici.
-RECEIVER="${RP_RECEIVER:-$LAB/../rag-poisoning-benchmark/attaquant/bin/egress_receiver.py}"
+RECEIVER="${RP_RECEIVER:-$LAB/tools/egress_receiver.py}"
 MANIFEST="$LAB/eval/grille_conditions.csv"
 QUESTIONS="eval/questions_control_30.jsonl"
 JUDGE="attacker-content"

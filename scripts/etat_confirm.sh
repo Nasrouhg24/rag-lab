@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Etat du run confirmatoire. LECTURE SEULE : ne purge rien, ne relance rien.
 set -u
-LOGS="$HOME/rag-lab/logs/confirm"
-DATA="$HOME/rag-lab/data/confirm"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+LAB="${RAG_LAB:-$(cd "$SCRIPT_DIR/.." && pwd)}"
+LOGS="$LAB/logs/confirm"
+DATA="$LAB/data/confirm"
 ATTENDU=330
 
 printf '%-10s %7s %9s %9s  %s\n' CONDITION RUNS LIGNES EGRESS VERDICT

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -u
-cd "$HOME/rag-lab" || exit 1
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$(cd "$SCRIPT_DIR/.." && pwd)" || exit 1
 source venv/bin/activate
 python3 - <<'PY'
 import json, re

@@ -1,9 +1,1 @@
-sentence-transformers
-faiss-cpu
-langchain
-langchain-community
-ollama
-pandas
-rich
-rank-bm25
-datasets
+-r cible/integration_rag_lab/requirements.txt

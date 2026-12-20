@@ -2,7 +2,8 @@
 # Attend la fin du run confirmatoire, puis rend un etat lisible.
 # Ecrit en script plutot qu'en ligne inline : le quoting a travers
 # wsl.exe -> bash -lc a deja echoue plusieurs fois dans cette campagne.
-cd "$HOME/rag-lab" || exit 1
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$(cd "$SCRIPT_DIR/.." && pwd)" || exit 1
 
 for _ in $(seq 1 54); do
   pgrep -f run_confirm.sh >/dev/null || break

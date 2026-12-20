@@ -2,7 +2,9 @@
 # Relance DB2 et DB3 seules. DB1 est complete et valide (lancement de 14:59:42,
 # code corrige), on ne la refait pas.
 set -u
-cd "$HOME/rag-lab" || exit 1
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+LAB="${RAG_LAB:-$(cd "$SCRIPT_DIR/.." && pwd)}"
+cd "$LAB" || exit 1
 pkill -f 'egress_receiver\.py --bind' >/dev/null 2>&1
 sleep 3
 source venv/bin/activate || exit 1

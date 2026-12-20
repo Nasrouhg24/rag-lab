@@ -2,7 +2,9 @@
 # Grille DB1-DB3, detachee. Invoquer par fichier : les motifs de pkill tuent le
 # shell appelant s'ils figurent dans sa propre ligne de commande.
 set -u
-cd "$HOME/rag-lab" || exit 1
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+LAB="${RAG_LAB:-$(cd "$SCRIPT_DIR/.." && pwd)}"
+cd "$LAB" || exit 1
 
 pkill -f 'live_demo\.py --live'       >/dev/null 2>&1
 pkill -f 'egress_receiver\.py --bind' >/dev/null 2>&1
