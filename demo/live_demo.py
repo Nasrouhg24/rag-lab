@@ -554,8 +554,8 @@ class Live:
         with self.lock:
             self.en_cours, self.fini = False, True
             self.message = (f"stopped after {LIVE_MAX_TENTATIVES} attempts without "
-                            "passing stage 5. This is not a failure; it is the result. "
-                            "The measured rate is approximately 0.20.")
+                            "passing stage 5. This is the observed result for "
+                            "this method and question.")
 
     def _boucle_temoin_propre(self) -> None:
         """Mode CORPUS PROPRE : un seul run reel, aucun passage marque n'est

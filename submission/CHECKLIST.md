@@ -41,11 +41,11 @@
 ## Five-minute demo
 
 - [x] Deterministic replay uses verbatim target and receiver artifacts.
-- [x] Live startup activates the clean control; the attack button activates `direct`.
+- [x] Live startup activates the clean control; the attack button activates the selected method.
 - [x] Target never self-declares stage 5; receiver is the witness.
 - [x] Tooling failures are not counted as experimental failures.
-- [ ] On the presentation machine, run replay once and confirm port 8765 opens.
-- [ ] For live mode, confirm `ollama list` includes `llama3.2` and port 4444 is free.
+- [x] On the presentation machine, replay opens on port 8765 from Windows.
+- [x] Live mode uses the installed `llama3.2` model and binds the receiver on port 4444.
 
 ## Identity
 

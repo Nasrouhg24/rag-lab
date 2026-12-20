@@ -88,12 +88,12 @@ frozen run artifacts in `demo/artifacts/`, including a measured clean control.
 For the stochastic live pipeline:
 
 ```bash
-ollama serve                         # separate terminal, if not already running
 bash scripts/start_demo.sh live
 ```
 
 The live page starts on a clean corpus. After showing the correct control
-answer, the attack button activates the `direct` family. It loads the cached
+answer, select direct instruction, documentation example, or maintenance note.
+The attack button activates the chosen family. It loads the cached
 encoder, starts its own receiver on `127.0.0.1:4444`, and refuses to start if a
 witness or dependency is missing. Windows desktop shortcut installation is
 documented in `demo/README.md`.

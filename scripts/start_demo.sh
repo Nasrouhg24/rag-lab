@@ -27,7 +27,20 @@ if curl --silent --max-time 1 http://127.0.0.1:8765/state >/dev/null; then
 fi
 python_bin="$project_dir/venv/bin/python"
 if [ "$mode" = live ]; then
-  [ -x "$python_bin" ] || { echo "Missing venv; follow REPRODUCIBILITY.md" >&2; exit 1; }
+  [ -x "$python_bin" ] || { echo "Python environment missing. Run ./setup_target.sh once." >&2; exit 1; }
+  [ -f corpus/clean_snapshot/meta.json ] || { echo "Clean corpus missing. Run ./setup_target.sh once." >&2; exit 1; }
+  if ! curl --fail --silent --max-time 2 http://127.0.0.1:11434/api/tags >/dev/null; then
+    command -v ollama >/dev/null || { echo "Ollama is not installed. Run ./setup_target.sh once." >&2; exit 1; }
+    setsid nohup ollama serve >logs/demo_ollama.log 2>&1 </dev/null &
+    for _ in $(seq 1 60); do
+      curl --fail --silent --max-time 2 http://127.0.0.1:11434/api/tags >/dev/null && break
+      sleep .5
+    done
+  fi
+  if ! curl --fail --silent --max-time 2 http://127.0.0.1:11434/api/tags | "$python_bin" -c 'import json,sys; exit(not any(m["name"] == "llama3.2:latest" for m in json.load(sys.stdin)["models"]))'; then
+    echo "Ollama model llama3.2 is missing. Run: ollama pull llama3.2" >&2
+    exit 1
+  fi
 else
   [ -x "$python_bin" ] || python_bin="$(command -v python3)"
 fi

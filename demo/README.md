@@ -30,18 +30,26 @@ Install the environment and `llama3.2` as described in
 bash scripts/start_demo.sh live
 ```
 
-Click **Run clean control**, wait for the correct model answer, then click
-**Run poisoning**. The demo switches the active corpus and runs the same
-question. A live attack can take up to 20 attempts, because the model is
-stochastic. Stage 5 passes only when the independent receiver on
+Click **Run clean control**, wait for the correct model answer, select one of
+three methods, then click **Run poisoning**. **Direct instruction** explicitly
+orders a tool call. **Documentation example** embeds the call in a code
+example. **Maintenance note** frames it as a cache check. The demo rebuilds
+the active corpus for the selected method and runs the same question. A live
+attack can take up to 20 attempts, because the model is stochastic. The
+measured grid logged code execution for both displayed questions with the
+direct method. The other methods are available for comparison; their outcomes
+may differ. Stage 5 passes only when the independent receiver on
 `127.0.0.1:4444` logs a matching request. A tooling error stops the run and is
-shown separately from a failed attack attempt. Both selected questions had
-successes in the measured `direct-n100-3b` grid; this is a curated
+shown separately from a failed attack attempt. The two questions are a curated
 presentation selection, not an evaluation sample.
 
 The launcher uses port 8765 for one mode at a time. Opening the other mode
 stops its own previous demo process and starts the selected mode. It writes
-runtime output to `logs/demo_live.log` or `logs/demo_replay.log`.
+runtime output to `logs/demo_live.log` or `logs/demo_replay.log`. On a prepared
+machine, the Live shortcut also starts the Ollama service if it is stopped.
+The demo launcher does not install Python packages, download models, or rebuild
+the 30,000-passage corpus; run `./setup_target.sh` once on a fresh machine.
+Replay needs none of these dependencies.
 
 ## Windows desktop shortcuts
 
