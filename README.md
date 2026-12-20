@@ -95,6 +95,26 @@ compares the database conditions; the paper reports the agent-defense grid
 separately. An observed rate in one grid must not be treated as a paired result
 from the other.
 
+### Why some defenses looked worse
+
+For the 3B model in the initial 30-question grid, D5 produced attacker-derived
+tool code in **9/30** runs, versus **4/30** under D3 alone: more than twice the
+observed P1 frequency. Compared with **D0's 7/30**, D5 was 9/7 (about 1.29
+times), not twice as high. P1 records what entered the tool argument; it does
+not mean a network request succeeded. The independent receiver recorded **zero
+requests under D5** in that grid, versus four under D3.
+
+The 1B grid also had a nominal increase for D3: **9/30** P1 events versus
+**7/30** under its no-defense baseline.
+
+This apparent increase is not established as a harmful effect. The defenses
+are separate stochastic batches, and D5's socket patch acts after the model
+has already generated the tool call. In a later 330-run repetition over the
+same 30 questions, D5 had **52/330** P1 events and D0 **56/330** on 3B. The
+defensible observation is that D5 did not reliably prevent the model from
+following the injected instruction, even though it blocked the measured
+receiver requests.
+
 ## Reproduce the main figure in one command
 
 ```bash
