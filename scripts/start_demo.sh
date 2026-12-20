@@ -15,8 +15,13 @@ if [ -f "$pid_file" ]; then
     current_cmd="$(ps -p "$previous_pid" -o args= 2>/dev/null || true)"
     if [[ "$current_cmd" == *"demo/live_demo.py"* ]]; then
       if [ "$restart" != --restart ] && curl --silent --max-time 1 http://127.0.0.1:8765/state | grep -q "\"mode\": \"$mode\""; then
-        echo "http://127.0.0.1:8765"
-        exit 0
+        local_version="$(cat demo/live_demo.py demo/ui.html | sha256sum | cut -d ' ' -f 1)"
+        running_version="$(curl --fail --silent --max-time 2 http://127.0.0.1:8765/version || true)"
+        if [ "$local_version" = "$running_version" ]; then
+          echo "http://127.0.0.1:8765"
+          exit 0
+        fi
+        echo "Demo files changed; reloading the server."
       fi
       # setsid makes the demo and its local receiver one process group.
       kill -TERM -- "-$previous_pid" 2>/dev/null || kill "$previous_pid"

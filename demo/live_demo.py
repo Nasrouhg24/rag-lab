@@ -1120,6 +1120,9 @@ def _english_ui(page: str) -> str:
 
 PAGE = (RACINE / "ui.html").read_text(encoding="utf-8")
 PAGE_LIVE = PAGE
+SOURCE_VERSION = hashlib.sha256(
+    Path(__file__).read_bytes() + (RACINE / "ui.html").read_bytes()
+).hexdigest()
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -1130,11 +1133,14 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(code)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(corps)))
+        self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(corps)
 
     def do_GET(self) -> None:  # noqa: N802
-        if self.path.startswith("/state"):
+        if self.path == "/version":
+            self._envoi(200, "text/plain; charset=utf-8", SOURCE_VERSION.encode("ascii"))
+        elif self.path.startswith("/state"):
             src = self.live if self.live else self.etat
             self._envoi(200, "application/json; charset=utf-8",
                         json.dumps(src.json(), ensure_ascii=False).encode("utf-8"))

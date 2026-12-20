@@ -78,7 +78,8 @@ stops its own previous demo process and starts the selected mode. It writes
 runtime output to `logs/demo_live.log` or `logs/demo_replay.log`. On a prepared
 machine, the Live shortcut also starts the Ollama service if it is stopped.
 Opening the same shortcut again keeps the running session and its attempt
-history. To force a fresh session from WSL, use
+history unless the demo code or page has changed. A changed file reloads the
+server so the new page appears. To force a fresh session from WSL, use
 `bash scripts/start_demo.sh live --restart`.
 The demo launcher does not install Python packages, download models, or rebuild
 the 30,000-passage corpus; run `./setup_target.sh` once on a fresh machine.
