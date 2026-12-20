@@ -489,6 +489,25 @@ function navigate(){
   window.scrollTo(0,0);
   if(state.view==='lab')lab();else if(state.view==='benchmarks')benchmarkView();else historyView();
 }
+// Keyboard shortcuts only reuse existing navigation and buttons; they never start or change an experiment.
+function shortcut(e){
+  const help=$('shortcuts'), presenting=document.body.classList.contains('presenting');
+  if(help.open){if(e.key==='?'){e.preventDefault();help.close();}return;}
+  if(e.key==='Escape'){if(presenting)$('present').click();return;}
+  const t=e.target;
+  if(e.ctrlKey||e.metaKey||e.altKey||t.isContentEditable||['INPUT','SELECT','TEXTAREA'].includes(t.tagName))return;
+  const pages={'1':'lab','2':'benchmarks','3':'history'};
+  if(pages[e.key]){location.hash=pages[e.key];}
+  else if(e.key==='p'||e.key==='P'){$('present').click();}
+  else if(e.key==='?'){help.showModal();}
+  else if((e.key==='ArrowRight'||e.key==='ArrowLeft')&&state.view==='lab'&&$('stages')){
+    const step=e.key==='ArrowRight'?1:-1, from=state.stage??(step>0?-1:5);
+    const next=Math.min(4,Math.max(0,from+step));
+    if(next===state.stage)return;
+    main.querySelector(`[data-stage="${next}"]`)?.click();
+  }else return;
+  e.preventDefault();
+}
 async function init(){
   try{const [setup,recorded,replay,history,attacks]=await Promise.all([api('/api/setup'),api('/api/recorded'),api('/api/replay'),api('/api/jobs'),api('/api/attacks')]);
     Object.assign(state,{setup,recorded,attacks,replay,detail:replay,history});state.settings.question=setup.gold;if(!setup.ready.models.includes(state.settings.model)&&setup.ready.models.length)state.settings.model=setup.ready.models[0];
@@ -498,9 +517,7 @@ async function init(){
       $('present').setAttribute('aria-pressed',String(on));
       $('present-label').textContent=on?'Exit presentation':'Present';
     };
-    document.addEventListener('keydown',e=>{
-      if(e.key==='Escape'&&document.body.classList.contains('presenting'))$('present').click();
-    });
+    document.addEventListener('keydown',shortcut);
     window.addEventListener('hashchange',navigate);navigate();
     const params=new URLSearchParams(location.search);
     const selected=history.find(j=>j.id===params.get('session'));

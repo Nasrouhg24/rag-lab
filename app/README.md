@@ -29,6 +29,18 @@ if needed. Keep the terminal running during the presentation.
    observations. Open **Compare results** to check how often the same question
    produced different outcomes. Individual results remain in **Run history**.
 
+### Keyboard shortcuts and printing
+
+During a presentation, press **1**, **2** or **3** to open Experiment,
+Benchmarks or Run history. Press **←** and **→** to step through the five
+pipeline stages and their evidence. Press **P** to enter or exit
+presentation mode. Press **?** to list these shortcuts. Shortcuts are
+ignored while a form field has focus. They only navigate the page and never
+start or change an experiment.
+
+To export a page for the report, print it or save it as a PDF. The print
+layout hides the controls and keeps the result tables and evidence.
+
 ## Interpreting the benchmarks
 
 - A tool attack counts once per trial when the tool argument contains a
