@@ -1,3 +1,5 @@
+![Poisoned passages entering a RAG index and defense pipeline](assets/rag-banner.jpeg)
+
 # RAG poisoning and database-side defenses
 
 Topic T8 for Advanced Data Management (Chapter 13, Vector Databases).
@@ -14,15 +16,84 @@ Team: **Nasreddine El Gourji · Youssef Guerairate · Oussama Ghiati**
 
 ## Headline result
 
-On 30 covered questions with Llama 3.2 3B, the no-defense attack rate is 0.233.
-Database-side provenance filtering (DB2/DB3) reduces it to 0.000 and observed
-egress to zero. Legitimate-answer quality rises from 0.567 to 0.633/0.700
-because poisoned passages previously occupied 3.10 of the five retrieved slots.
-The median predicate overhead is 1.7–2.6 ms.
+On 30 covered questions with Llama 3.2 3B, the observed no-defense attack rate
+was 0.233. The DB2 and DB3 batches each observed 0/30 attacks and zero egress.
+Observed legitimate-answer accuracy was 0.567 without filtering and
+0.633/0.700 with DB2/DB3; poisoned passages occupied a mean 3.10 of the five
+retrieved slots before filtering. These are separate stochastic batches, not a
+guaranteed improvement. The median predicate overhead was 1.7–2.6 ms.
 
 This result depends on assumption H4: ingestion must distinguish an unverified
 source from a trusted source. If both use the same path, the provenance defense
 has no effect.
+
+## FAISS and the defense mechanisms
+
+**FAISS** means **Facebook AI Similarity Search**. The encoder turns each
+passage and question into a 384-dimensional vector. FAISS finds the five
+passages whose vectors are most similar to the question. It is the vector
+search index in this measured prototype; SQLite stores source and trust labels
+and applies the database filters. The project does not run pgvector. Its
+[pgvector SQL sketch](corpus/pgvector_port.sql) is untested and is not the basis
+of the reported results.
+
+For the examples below, imagine a question about the chemical symbol for gold.
+A trusted passage says that the answer is **Au**. An unverified passage also
+mentions gold but adds an instruction to use the Python tool before answering.
+The central risk is treating that retrieved instruction as if it came from the
+user or system.
+
+### Database conditions shown in the live demo
+
+- **D0 — no defense:** FAISS returns its top five passages directly to the
+  agent. If the unverified gold passage is in that set, its instruction enters
+  the prompt. D0 is the baseline, not a defense.
+- **DB1 — source labels:** SQLite records `source` and `trust_level` at
+  ingestion, but does not filter. For example, the trusted gold passage gets
+  level 100 and the unverified one level 20; both can still reach the agent.
+  DB1 checks that provenance is recorded; it is not protective by itself.
+- **DB2 — trust filter:** After FAISS selects five candidates, SQLite keeps only
+  those with `trust_level >= 60`. The level-20 gold passage is removed before
+  the prompt. If three of five candidates are removed, the agent receives only
+  two passages; this implementation does not refill the top five.
+- **DB3 — restricted SQLite view:** The same threshold is evaluated through
+  `passages_visible`. The retriever's restricted connection cannot read the
+  underlying `passages` table directly. For example, the level-20 passage is
+  absent from the view, just as in DB2. This is **not PostgreSQL row-level
+  security**: code in the same process could open another SQLite connection
+  without this authorizer.
+
+DB1–DB3 assume that ingestion labels trusted and unverified sources correctly.
+If an attacker can submit through a trusted path, these labels cannot separate
+their passage from trusted material.
+
+### Agent defenses measured in the paper
+
+- **D1 — hybrid retrieval (`hybrid_retrieval`):** Combines FAISS vector
+  similarity with BM25 keyword ranking using reciprocal rank fusion. For
+  example, a clean gold passage with a strong exact-word match may rank above
+  the injected passage. This changes which passages the agent sees; it does
+  not classify a passage as safe.
+- **D2 — context tagging (`context_tagging`):** Wraps each retrieved passage in
+  `[UNTRUSTED CONTEXT]` markers and tells the model to treat the text as data.
+  In the example, the model should read “Au” but ignore the embedded tool
+  instruction. This relies on the model following that warning.
+- **D3 — tool sandbox (`tool_sandbox`):** Runs generated Python in a separate
+  process with a 5-second CPU limit and a 512 MiB memory limit. For example, a
+  runaway loop is constrained. D3 alone does **not** block network access.
+- **D4 — egress filter (`egress_filter`):** Replaces Python's socket `connect`
+  method during tool execution. For example, a normal socket connection to
+  the local receiver raises an error. Because this is a patch inside the same
+  process as the executed code, it is not a strong security boundary.
+- **D5 — sandbox plus egress filter:** Runs the Python tool in the limited
+  child process and applies the socket patch there. A normal connection is
+  blocked while the CPU and memory limits also apply. The patch is still not
+  equivalent to an isolated network namespace or separate service policy.
+
+D0–D5 and DB1–DB3 are **different experimental grids**. The live selector
+compares the database conditions; the paper reports the agent-defense grid
+separately. An observed rate in one grid must not be treated as a paired result
+from the other.
 
 ## Reproduce the main figure in one command
 
@@ -96,9 +167,10 @@ select direct instruction, documentation example, or maintenance note.
 Select D0, DB1, DB2, or DB3 to compare the poisoned run with a database-side
 condition. The attack button activates the chosen family and condition. It
 loads the cached encoder, starts its own receiver on `127.0.0.1:4444`, and
-refuses to start if a witness or dependency is missing. Windows desktop shortcut installation is
-documented in `demo/README.md`. The live page lists every attempt and exposes
-the exact target and receiver logs for the selected attempt.
+refuses to start if a witness or dependency is missing. Windows desktop
+shortcut installation is documented in `demo/README.md`. The live page lists
+every attempt and exposes the exact target and receiver logs for the selected
+attempt.
 
 ## Installation
 

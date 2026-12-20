@@ -39,5 +39,6 @@ __pycache__/
 .DS_Store
 Thumbs.db
 *.Zone.Identifier
+*:Zone.Identifier
 .idea/
 .vscode/
