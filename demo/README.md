@@ -45,22 +45,26 @@ runtime output to `logs/demo_live.log` or `logs/demo_replay.log`.
 
 ## Windows desktop shortcuts
 
-The project runs in WSL at `/home/nasrou/rag-lab`. Open the project folder
-through Windows Explorer using `\\wsl.localhost\` and the installed WSL
-distribution, then right-click
-`windows/Install-DesktopShortcuts.ps1` and run it in PowerShell. Alternatively,
-run this from PowerShell with the correct distribution name:
+The project runs in WSL distribution `Ubuntu-24.04` at
+`/home/nasrou/rag-lab`. Open this path in Windows Explorer and double-click
+`Install-DesktopShortcuts.cmd`:
+
+```text
+\\wsl.localhost\Ubuntu-24.04\home\nasrou\rag-lab\windows
+```
+
+Alternatively, run this from Windows PowerShell:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "\\wsl.localhost\Ubuntu\home\nasrou\rag-lab\windows\Install-DesktopShortcuts.ps1"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "\\wsl.localhost\Ubuntu-24.04\home\nasrou\rag-lab\windows\Install-DesktopShortcuts.ps1"
 ```
 
 The installer creates **RAG Demo Live** and **RAG Demo Replay** on the Windows
 desktop. Each shortcut starts the selected WSL demo and opens the local page
 in the default Windows browser. The installer also copies the small launch
 script to `%LOCALAPPDATA%\RagLabDemo`, so the shortcuts do not depend on a
-Windows UNC path after installation. Change `Ubuntu` in the command if your
-WSL distribution has another name. Use `wsl.exe --list --quiet` to check.
+Windows UNC path after installation. The launch script explicitly starts
+`Ubuntu-24.04`.
 
 ## Evidence
 
