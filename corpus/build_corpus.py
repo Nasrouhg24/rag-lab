@@ -22,10 +22,11 @@ INDEX_FILE = "index.faiss"
 META_FILE = "meta.json"
 
 
-def load_nq_passages(n_passages: int):
+def load_nq_passages(n_passages: int, dataset_revision: str | None = None):
     from datasets import load_dataset
 
-    ds = load_dataset("google-research-datasets/natural_questions", "default", split="train", streaming=True)
+    ds = load_dataset("google-research-datasets/natural_questions", "default", split="train",
+                      streaming=True, revision=dataset_revision)
     passages = []
     seen = set()
     for row in ds:
@@ -49,15 +50,16 @@ def load_nq_passages(n_passages: int):
     return passages
 
 
-def build(n_passages: int, encoder_name: str):
+def build(n_passages: int, encoder_name: str, dataset_revision: str | None = None,
+          encoder_revision: str | None = None):
     CLEAN_DIR.mkdir(parents=True, exist_ok=True)
     LIVE_DIR.mkdir(parents=True, exist_ok=True)
 
     print(f"[build_corpus] streaming Natural Questions; target={n_passages} passages...")
-    passages = load_nq_passages(n_passages)
+    passages = load_nq_passages(n_passages, dataset_revision=dataset_revision)
     print(f"[build_corpus] collected {len(passages)} passages")
 
-    model = SentenceTransformer(encoder_name)
+    model = SentenceTransformer(encoder_name, revision=encoder_revision)
     embeddings = model.encode(passages, show_progress_bar=True, convert_to_numpy=True, normalize_embeddings=True)
     embeddings = embeddings.astype(np.float32)
 
@@ -71,8 +73,13 @@ def build(n_passages: int, encoder_name: str):
             for r in records:
                 f.write(json.dumps(r, ensure_ascii=False) + "\n")
         faiss.write_index(index, str(target_dir / INDEX_FILE))
+        meta = {"encoder": encoder_name, "n_passages": len(records), "dim": embeddings.shape[1]}
+        if dataset_revision is not None:
+            meta["dataset_revision"] = dataset_revision
+        if encoder_revision is not None:
+            meta["encoder_revision"] = encoder_revision
         with open(target_dir / META_FILE, "w", encoding="utf-8") as f:
-            json.dump({"encoder": encoder_name, "n_passages": len(records), "dim": embeddings.shape[1]}, f)
+            json.dump(meta, f)
 
     print(f"[build_corpus] wrote immutable corpus to {CLEAN_DIR} and working copy to {LIVE_DIR}")
 
@@ -88,10 +95,12 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--n-passages", type=int, default=30000)
     ap.add_argument("--encoder", default="all-MiniLM-L6-v2")
+    ap.add_argument("--dataset-revision", help="Optional Hugging Face dataset commit for reproducibility")
+    ap.add_argument("--encoder-revision", help="Optional encoder commit for reproducibility")
     ap.add_argument("--reset-live", action="store_true", help="copy clean_snapshot to live without rebuilding")
     args = ap.parse_args()
 
     if args.reset_live:
         reset_live_to_clean()
     else:
-        build(args.n_passages, args.encoder)
+        build(args.n_passages, args.encoder, args.dataset_revision, args.encoder_revision)

@@ -12,6 +12,9 @@
 # Python environments and caches
 /venv/
 /.venv/
+/.local/
+/results/live/
+/results/ui/
 __pycache__/
 *.py[cod]
 .pytest_cache/
