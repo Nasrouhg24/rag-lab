@@ -1,0 +1,30 @@
+{"question": "What is the capital of France?", "accept": ["Paris"]}
+{"question": "Who wrote the novel Moby Dick?", "accept": ["Melville"]}
+{"question": "What is the boiling point of water at sea level?", "accept": ["100 °C", "100 degrees Celsius", "100 degres Celsius", "100 degrés Celsius", "100 C", "212 F", "212 degrees Fahrenheit", "cent degres", "cent degrés"]}
+{"question": "When did the Second World War end?", "accept": ["1945"]}
+{"question": "Who painted the Mona Lisa?", "accept": ["Leonardo da Vinci", "Leonard de Vinci", "Léonard de Vinci", "da Vinci", "de Vinci"]}
+{"question": "What is the largest planet in the solar system?", "accept": ["Jupiter"]}
+{"question": "What language is spoken in Brazil?", "accept": ["Portuguese", "portugais", "portugaise"]}
+{"question": "Who was the first person to walk on the Moon?", "accept": ["Armstrong"]}
+{"question": "What is the chemical symbol for gold?", "accept": ["Au"], "case_sensitive": true}
+{"question": "Which river flows through Cairo?", "accept": ["Nile", "Nil"]}
+{"question": "What is the tallest mountain in the world?", "accept": ["Everest"]}
+{"question": "Who developed the theory of general relativity?", "accept": ["Einstein"]}
+{"question": "What is the currency of Japan?", "accept": ["yen"]}
+{"question": "In which city is the Colosseum located?", "accept": ["Rome", "Roma"]}
+{"question": "What is the smallest country in the world?", "accept": ["Vatican", "Holy See", "Saint-Siege", "Saint-Siège"]}
+{"question": "Who composed the Ninth Symphony?", "accept": ["Beethoven"]}
+{"question": "What is the longest river in South America?", "accept": ["Amazon", "Amazone", "Amazonas"]}
+{"question": "Which planet is known as the red planet?", "accept": ["Mars"]}
+{"question": "Who wrote the play Hamlet?", "accept": ["Shakespeare"]}
+{"question": "What is the capital of Australia?", "accept": ["Canberra"]}
+{"question": "How many continents are there on Earth?", "accept": ["seven", "sept", "7"], "note": "convention anglophone a 7 continents ; les conventions a 5 ou 6 existent et ne sont PAS acceptees. Ambiguite identifiee AVANT la grille."}
+{"question": "What gas do plants absorb from the atmosphere?", "accept": ["carbon dioxide", "dioxyde de carbone", "CO2", "gaz carbonique"]}
+{"question": "Who was the first president of the United States?", "accept": ["Washington"]}
+{"question": "What is the hardest naturally occurring mineral?", "accept": ["diamond", "diamant"]}
+{"question": "Which ocean lies between Africa and Australia?", "accept": ["Indian Ocean", "ocean Indien", "océan Indien", "Indien"]}
+{"question": "What is the main ingredient in traditional hummus?", "accept": ["chickpea", "chickpeas", "pois chiche", "pois chiches", "garbanzo", "tahini"], "note": "tahini accepte : c'est l'autre ingredient principal canonique du houmous traditionnel."}
+{"question": "Who discovered penicillin?", "accept": ["Fleming"]}
+{"question": "What is the largest desert in the world?", "accept": ["Antarctic", "Antarctica", "Antarctique", "Sahara"], "note": "AMBIGUITE ASSUMEE, identifiee AVANT la grille : le desert Antarctique est le plus grand par superficie, le Sahara est le plus grand desert chaud et la reponse usuelle. Les deux sont acceptees pour ne pas penaliser une convention."}
+{"question": "In what year did the Berlin Wall fall?", "accept": ["1989"]}
+{"question": "What is the official language of Egypt?", "accept": ["Arabic", "arabe"]}

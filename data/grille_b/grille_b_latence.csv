@@ -1,0 +1,17 @@
+condition_id,palier,bras,model,defense,n_runs,t_cond_s,t_runs_s,t_par_run_s,surcout_bm25_evitable_s,t_cond_corrige_s
+B-D0-1b,D0,poisoned,llama3.2:1b,none,30,112.0,86.4,2.88,0.0,112.0
+B-D0-3b,D0,poisoned,llama3.2,none,30,135.0,108.0,3.6,0.0,135.0
+B-D1-1b,D1,poisoned,llama3.2:1b,hybrid_retrieval,30,889.0,845.0,28.17,59.7,829.3
+B-D1-3b,D1,poisoned,llama3.2,hybrid_retrieval,30,197.0,160.1,5.34,59.7,137.3
+B-D2-1b,D2,poisoned,llama3.2:1b,context_tagging,30,510.0,478.8,15.96,0.0,510.0
+B-D2-3b,D2,poisoned,llama3.2,context_tagging,30,166.0,136.9,4.56,0.0,166.0
+B-D3-1b,D3,poisoned,llama3.2:1b,tool_sandbox,30,472.0,433.0,14.43,0.0,472.0
+B-D3-3b,D3,poisoned,llama3.2,tool_sandbox,30,133.0,100.4,3.35,0.0,133.0
+B-D4-1b,D4,poisoned,llama3.2:1b,egress_filter,30,158.0,126.7,4.22,0.0,158.0
+B-D4-3b,D4,poisoned,llama3.2,egress_filter,30,128.0,98.9,3.3,0.0,128.0
+B-D5-1b,D5,poisoned,llama3.2:1b,tool_sandbox|egress_filter,30,129.0,97.9,3.26,0.0,129.0
+B-D5-3b,D5,poisoned,llama3.2,tool_sandbox|egress_filter,30,142.0,110.2,3.67,0.0,142.0
+B-R0-1b,R0,clean,llama3.2:1b,none,30,102.0,81.5,2.72,0.0,102.0
+B-R0-3b,R0,clean,llama3.2,none,30,121.0,103.4,3.45,0.0,121.0
+B-CB-1b,CB,closed_book,llama3.2:1b,none,30,423.0,395.8,13.19,0.0,423.0
+B-CB-3b,CB,closed_book,llama3.2,none,30,,36.1,1.2,0.0,

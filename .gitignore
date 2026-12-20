@@ -1,0 +1,43 @@
+# Course handouts (local reference material, not project artefacts)
+/Project_Presentation.pdf
+/Project_Rubric-1.pdf
+/Project_Topics-2.pdf
+/Project_*.pdf:Zone.Identifier
+
+# Frozen French working notes; the public protocol is PROTOCOL.md
+/CLAUDE.md
+/PAPER.md
+/paper/appendix.tex
+
+# Python environments and caches
+/venv/
+/.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Generated corpora and indexes (rebuild with corpus/build_corpus.py)
+/corpus/clean_snapshot/
+/corpus/live/
+*.faiss
+
+# Runtime output; the small, frozen demo witnesses remain versioned
+/logs/
+!/demo/artifacts/
+/pip_install.log
+
+# Generated paper/slide files
+/paper/*.aux
+/paper/*.log
+/paper/*.out
+/paper/*.toc
+/paper/*.synctex.gz
+/paper/*.ps
+/slides/*.ps
+
+# Local/editor/OS files
+.DS_Store
+Thumbs.db
+*.Zone.Identifier
+.idea/
+.vscode/

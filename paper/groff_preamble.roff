@@ -1,0 +1,66 @@
+.pl 11.69i
+.po .55i
+.ll 3.45i
+.lt 3.45i
+.ps 9.5
+.vs 11.4
+.hy 1
+.nr C 0
+.de COL
+.ie \\n[C]=0 \{\
+.nr C 1
+.po 4.15i
+.rt TOP
+.\}
+.el \{\
+.nr C 0
+.po .55i
+.bp
+.mk TOP
+.\}
+..
+.wh 11.05i COL
+.de LP
+.br
+.ft R
+.ps 9.5
+.sp .3v
+..
+.de PP
+.LP
+..
+.de SH
+.br
+.sp .7v
+.ne 3v
+.ft B
+.ps 10
+..
+.de IP
+.br
+.ft R
+.ps 9.5
+.sp .2v
+.in +.18i
+\\$1
+.in -.18i
+..
+.de pdfhref
+..
+.mk TOP
+.ce 4
+.ft B
+.ps 15
+Measuring the Stage of Interruption Rather Than Attack Success
+in Agentic RAG Corpus Poisoning
+.ps 9
+Nasreddine El Gourji - Advanced Data Management, Topic T8
+.ps 8.5
+https://github.com/Nasrouhg24/rag-lab
+.ft R
+.ce 0
+.sp .5v
+.B ABSTRACT
+.br
+Binary attack-success rates hide where corpus poisoning fails and can credit an attack for tool calls it did not cause. We instrument an agentic RAG pipeline as a five-stage funnel. Without a defence, attacker-derived content enters the execution tool on 0.233 of covered questions. Database-side provenance predicates reduce this rate to zero while legitimate-answer accuracy rises from 0.567 to 0.633/0.700; their median overhead is 1.7--2.6 ms. This result is conditional on ingestion distinguishing trusted from unverified sources.
+.sp .4v

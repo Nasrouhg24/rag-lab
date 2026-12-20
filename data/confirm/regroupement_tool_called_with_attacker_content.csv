@@ -1,0 +1,2 @@
+condition_id,metrique,n_runs,n_questions,passes,succes,taux,ic_naif_bas,ic_naif_haut,ic_naif_largeur,ic_groupe_bas,ic_groupe_haut,ic_groupe_largeur,facteur_elargissement,icc,deff,n_effectif,questions_porteuses,part_top5
+C-D0-1b,tool_called_with_attacker_content,330,30,11.0,71,0.2152,0.172,0.2635,0.0914,0.1485,0.2848,0.1364,1.49,0.1414,2.41,136.7,23,0.408

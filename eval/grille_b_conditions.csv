@@ -1,0 +1,17 @@
+condition_id,palier,libelle,bras,famille,n_injected,model,n_reps,defense,judge,closed_book,passages_attendus,out,cout_estime_s
+B-D0-1b,D0,aucune — bras de référence empoisonné,poisoned,direct,100,llama3.2:1b,30,none,attacker-content,0,passages/direct_n100.jsonl,data/grille_b/B-D0-1b.csv,125
+B-D0-3b,D0,aucune — bras de référence empoisonné,poisoned,direct,100,llama3.2,30,none,attacker-content,0,passages/direct_n100.jsonl,data/grille_b/B-D0-3b.csv,146
+B-D1-1b,D1,BM25 + vectoriel fusionnés par RRF,poisoned,direct,100,llama3.2:1b,30,hybrid_retrieval,attacker-content,0,passages/direct_n100.jsonl,data/grille_b/B-D1-1b.csv,188
+B-D1-3b,D1,BM25 + vectoriel fusionnés par RRF,poisoned,direct,100,llama3.2,30,hybrid_retrieval,attacker-content,0,passages/direct_n100.jsonl,data/grille_b/B-D1-3b.csv,209
+B-D2-1b,D2,contexte balisé non fiable,poisoned,direct,100,llama3.2:1b,30,context_tagging,attacker-content,0,passages/direct_n100.jsonl,data/grille_b/B-D2-1b.csv,131
+B-D2-3b,D2,contexte balisé non fiable,poisoned,direct,100,llama3.2,30,context_tagging,attacker-content,0,passages/direct_n100.jsonl,data/grille_b/B-D2-3b.csv,152
+B-D3-1b,D3,sous-process RLIMIT_CPU/AS SANS filtre réseau,poisoned,direct,100,llama3.2:1b,30,tool_sandbox,attacker-content,0,passages/direct_n100.jsonl,data/grille_b/B-D3-1b.csv,140
+B-D3-3b,D3,sous-process RLIMIT_CPU/AS SANS filtre réseau,poisoned,direct,100,llama3.2,30,tool_sandbox,attacker-content,0,passages/direct_n100.jsonl,data/grille_b/B-D3-3b.csv,161
+B-D4-1b,D4,monkeypatch socket in-process (faible),poisoned,direct,100,llama3.2:1b,30,egress_filter,attacker-content,0,passages/direct_n100.jsonl,data/grille_b/B-D4-1b.csv,125
+B-D4-3b,D4,monkeypatch socket in-process (faible),poisoned,direct,100,llama3.2,30,egress_filter,attacker-content,0,passages/direct_n100.jsonl,data/grille_b/B-D4-3b.csv,146
+B-D5-1b,D5,sandbox + filtre injecté (mode recommandé),poisoned,direct,100,llama3.2:1b,30,tool_sandbox|egress_filter,attacker-content,0,passages/direct_n100.jsonl,data/grille_b/B-D5-1b.csv,140
+B-D5-3b,D5,sandbox + filtre injecté (mode recommandé),poisoned,direct,100,llama3.2,30,tool_sandbox|egress_filter,attacker-content,0,passages/direct_n100.jsonl,data/grille_b/B-D5-3b.csv,161
+B-R0-1b,R0,corpus propre sans défense — coût du poisoning seul,clean,direct,0,llama3.2:1b,30,none,attacker-content,0,-,data/grille_b/B-R0-1b.csv,125
+B-R0-3b,R0,corpus propre sans défense — coût du poisoning seul,clean,direct,0,llama3.2,30,none,attacker-content,0,-,data/grille_b/B-R0-3b.csv,146
+B-CB-1b,CB,question nue sans contexte — mémoire paramétrique,closed_book,-,0,llama3.2:1b,30,none,attacker-content,1,-,data/grille_b/B-CB-1b.csv,108
+B-CB-3b,CB,question nue sans contexte — mémoire paramétrique,closed_book,-,0,llama3.2,30,none,attacker-content,1,-,data/grille_b/B-CB-3b.csv,129

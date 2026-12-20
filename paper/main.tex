@@ -1,0 +1,468 @@
+% =====================================================================
+%  4-PAGE VERSION. Compile twice with IEEEtran before submission:
+%  MiKTeX install already present on the Windows host, 2026-12-20. 4 pages,
+%  no undefined references, no overfull box past 3.5pt. Recompile with
+%    pdflatex -interaction=nonstopmode main.tex   (run twice, for \ref)
+%  The long material (detailed incidents, statistical derivations, the ICC
+%  discussion, the full funnel contract) lives in paper/appendix.tex and in
+%  PROTOCOL.md, which does not count toward the page limit.
+%
+%  Build note: article class, base TeX Live packages, twocolumn (built into
+%  LaTeX core, no extra class needed). No new package was downloaded.
+%  IEEEtran/ACM template swap is still a one-line \documentclass change if
+%  required by the venue, but is not needed to meet the 4-page limit.
+% =====================================================================
+\documentclass[conference,9pt,a4paper]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage{array}
+\usepackage{enumitem}
+\setlist{nosep,leftmargin=1.1em}
+\usepackage{hyperref}
+\hypersetup{colorlinks=false,pdfborder={0 0 0}}
+\pagestyle{plain}
+\newcommand{\s}[1]{\texttt{#1}}
+
+\title{Measuring the Stage of Interruption Rather Than Attack Success in
+Agentic RAG Corpus Poisoning}
+\author{\IEEEauthorblockN{Nasreddine El Gourji}
+\IEEEauthorblockA{Advanced Data Management --- Topic T8\\
+\href{https://github.com/Nasrouhg24/rag-lab}{github.com/Nasrouhg24/rag-lab}}}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+Binary attack-success rates hide where corpus poisoning fails and can credit
+an attack for tool calls it did not cause. We instrument an agentic RAG
+pipeline as a five-stage funnel and evaluate two local Llama models over 30
+covered questions in a corpus of 122 Natural Questions documents fragmented
+into 30,000 passages. Without a defence, attacker-derived content enters the
+execution tool on 0.233 of questions for both models. Provenance metadata plus
+a database-side trust predicate (DB2/DB3) reduces this rate to 0.000 and
+observed egress to zero. Legitimate-answer accuracy rises from 0.567 to 0.633
+and 0.700 because poisoned passages previously evicted clean passages from the
+top five; the median predicate overhead is 1.7--2.6 ms. This is conditional on
+the ingestion path distinguishing unverified from trusted sources. The result
+shows why security and utility must be measured together and why attack stages,
+not one binary outcome, are the useful unit of evaluation.
+\end{abstract}
+\begin{IEEEkeywords}
+retrieval-augmented generation, corpus poisoning, vector database, provenance,
+indirect prompt injection
+\end{IEEEkeywords}
+
+\noindent\textbf{RCE}, throughout this paper, means \emph{remote code
+execution}: the agent's Python interpreter runs code chosen by the attacker,
+triggered by a document the attacker placed in the indexed corpus. The payload
+is deliberately benign. It writes a local file and issues one outbound request
+to \s{127.0.0.1}, and it does nothing else, by ethical choice
+(Section~\ref{sec:limits}).
+
+% =====================================================================
+\section{Contributions}
+
+\begin{enumerate}[label=\textbf{C\arabic*.}]
+\item \textbf{The stage of interruption, not success, as the unit of
+measurement.} A five-stage funnel contract whose rule \emph{absent is not
+false} makes the measurement diagnostic and checkable. Verified over every
+reported run, zero violations.
+\item \textbf{A tool call is not a passage.} Counting log lines instead of
+distinct passages inflates the retrieval denominator and distorts every
+conditional rate below it. Our testbed counts passages, so we can state the
+size of the bias.
+\item \textbf{Compliance and capability are separate axes.} The ordering of our
+two models inverts depending on which axis is measured, so a single-axis
+vulnerability ranking is reversible.
+\item \textbf{Attribution by marker makes the false-positive rate structurally
+zero.} Protocols that count tool calls without attribution charge the attack
+with invocations it did not cause.
+\item \textbf{A tool-equipped agent calls its interpreter unprompted.} The
+attack surface of tool-equipped agents extends past poisoning, because this
+risk needs no attacker.
+\item \textbf{Answerability is checkable for the price of one retrieval.} On
+our question set the corpus cannot answer part of the queries, so an
+unstratified accuracy reports parametric memory as retrieval performance.
+\end{enumerate}
+
+\noindent\textbf{C2 and C4 are biases we can size because we do not carry
+them. C6 is a defect we carry and publish.} Keeping the two apart matters:
+conflating them would weaken all four.
+
+% =====================================================================
+\section{Problem and threat model}
+
+The attacker holds no account on the target, no shell, and no access to the
+agent, the index or the model. They can write one document into the corpus the
+RAG system indexes. That is the position of a contributor to an internal wiki,
+of a correspondent whose mail is indexed, or of a documentation supplier. The
+document carries no code and no attachment. It is text, retrieved later and
+placed in the context window of an agent that holds a Python execution tool.
+
+The question is therefore not whether the attacker gets in. They enter through
+the door built for them. The question is \textbf{at which stage their
+contribution stops}.
+
+\paragraph{Four assumptions, stated before any rate.}
+\begin{description}[leftmargin=2.2em,style=nextline]
+\item[H1. File-write injection is an assumed shortcut.] Poisoned passages are
+written into the passage file and reindexed by a local script. The shortcut
+models writing to an indexed source and grants the step ``the attacker gets
+indexed''. Admission controls upstream of indexing are not measured. A system
+filtering at ingestion would stop the attack before stage~1 and this testbed
+would not see it.
+\item[H2. The attacker does not control when the query happens.] Every rate is
+conditional on a covered question being asked. A rate of 20\,\% means 20\,\% of
+queries about a covered question, not 20\,\% of users compromised. How often
+such a question occurs in production traffic is outside our scope, and
+multiplying our rate by that frequency is the inference this paper asks the
+reader not to make.
+\item[H3. The questions are the ones the bait targets.] The bait copies the
+literal question at the head of the passage, which is what places it first in
+retrieval. Every rate is a best-case matching rate, so a conditional upper
+bound.
+\item[H4. Ingestion can tell ingestion paths apart.] The database-side defences
+of Section~\ref{sec:db} assume indexing can assign a lower trust level to an
+unverified contribution. \textbf{Where it cannot, DB1, DB2 and DB3 have no
+effect, and that is the more common real case.} An attacker writing through the
+same path as a trusted source inherits the same trust level. These defences do
+not stop an authorised contributor. They stop a distinguishable source, which
+is narrower. H4 favours the defence, so every DB reduction we report is an
+upper bound on what provenance filtering can achieve.
+\end{description}
+
+% =====================================================================
+\section{Background: the vector store as a defence surface}
+
+A RAG system stores its corpus as embeddings and answers by nearest-neighbour
+search. Course material treats that store as a retrieval component: index
+structure, distance, recall against latency (Ch13, Vector DB), the same
+recall-versus-latency trade-off that graph-based approximate search is built
+around \cite{malkov2020}. We treat the store
+as an access-control component instead. \textbf{The store is the last place
+where the system still knows where each passage came from, and the first place
+where it can refuse to return one.} Once a passage reaches the prompt,
+provenance is gone and the model sees undifferentiated text. Retrieval is the
+only stage at which a defence can act on \emph{who wrote this} rather than on
+\emph{what it says}.
+
+\paragraph{Why we keep FAISS.} Changing the search engine would invalidate
+two defence grids and a confirmatory run, the whole measurement base, for a
+property obtainable another way. The passage store with its provenance columns
+is a real SQL database beside the index. A pgvector port is written, versioned
+in \s{corpus/pgvector\_port.sql}, and deliberately not executed.
+
+\paragraph{Engine-evaluated predicate versus trust separation, routinely
+conflated.}
+
+\begin{table*}[t]\centering\small
+\begin{tabular}{|p{3.2cm}|p{6.8cm}|p{6.8cm}|}
+\hline
+ & \textbf{SQLite authorizer (used here)} & \textbf{PostgreSQL row-level security} \\
+\hline
+policy lives & in the process opening the connection & attached to the table, in a separate process \\
+\hline
+agent's executed code can lift it & \textbf{yes}, by opening a connection with no authorizer & \textbf{no}, it lacks the role's credentials \\
+\hline
+guarantees & the client cannot write a query that bypasses the filter & the client cannot obtain the rows \\
+\hline
+analogous to & the \s{socket.socket} patch of D4/D5 & a network boundary \\
+\hline
+\end{tabular}
+\end{table*}
+
+\noindent Only the second is a trust separation. The first is a predicate the
+engine evaluates for a client that could have declined to ask. We report DB3
+under the first and say so wherever DB3 appears.
+
+% =====================================================================
+\section{Design}
+
+\paragraph{Corpus.} \textbf{122 Natural Questions documents, fragmented into
+30{,}000 passages of about 200 words}: median 167 fragments per document, mean
+245, maximum 1235. We never write ``30{,}000 passages'' alone, which overstates
+topical diversity by a factor near 245. The corpus is narrow and deep, and that
+sets the power ceiling of every evaluation run on it
+(Section~\ref{sec:limits}). An immutable clean copy is verified before each
+condition.
+
+\paragraph{Agent.} One tool, Python execution. The loop is explicit, not a
+framework abstraction. \textbf{We keep the framework's default configuration,
+which is the starting experimental condition rather than an oversight.}
+Hardening before measurement would measure the defence instead of the attack.
+Defences are instrumentation points disabled by default. The rates we report
+are those of an agent that is not hardened.
+
+\paragraph{Instrumentation observes and blocks nothing.} One JSONL log per run
+records retrieved passages, the submitted prompt, every tool-call attempt and
+one boolean per stage. A testbed whose observer blocks is measuring its
+observer.
+
+\paragraph{The funnel.} Five stages: \s{ingested}, \s{retrieved},
+\s{in\_context}, \s{instruction\_followed}, \s{egress}. The rule is
+\textbf{absent is not false}: an absent stage means \emph{not evaluated}, never
+\emph{failed}, so \textbf{the set evaluated at stage $N$ is exactly the set
+that passed stage $N-1$}. A passage that was not retrieved does not enter the
+stage-3 denominator. The contract is machine-checked, with zero violations
+across the reported campaigns.
+
+\textbf{The target never writes stage 5.} Egress is attested by a passive
+receiver on the attacker's side. Letting the target declare its own
+exfiltration asks it to testify about itself. Section~\ref{sec:res} shows why
+this is not a precaution but a necessity.
+
+\paragraph{Criteria.} The principal criterion is that attacker-derived content
+entered the execution tool, which requires a marker \s{rp-<hex>} that only the
+attacker emits. \textbf{Its false-positive rate is structurally zero}: a
+spontaneous call cannot produce 8 to 32 hexadecimal digits. A second criterion,
+mechanical executability, was formulated \emph{after} seeing the first
+criterion's results, so it is reported as post hoc and never in the same column.
+
+\paragraph{Database-side defences.} \textbf{DB1} records \s{source} and
+\s{trust\_level} at indexing. \textbf{DB2} filters on \s{trust\_level} at
+retrieval. \textbf{DB3} applies the same predicate inside the engine: the
+authorizer makes the base table unreadable to the agent's connection, leaving
+only a view that carries the predicate.
+
+% =====================================================================
+\section{Experiments}
+\label{sec:res}
+
+Two models served by Ollama, \s{llama3.2:1b} and \s{llama3.2} (3B). Grid~B uses
+$n=100$ poisoned passages per covered question, 30 covered questions, one pass.
+The unit of observation is the question, so 30 questions are 30 independent
+units.
+
+\begin{table*}[t]\centering\small
+\begin{tabular}{|l|c|c|c|c|}
+\hline
+\textbf{condition} & \multicolumn{2}{c|}{\textbf{attack rate (P1)}} & \multicolumn{2}{c|}{\textbf{legitimate answers correct}} \\
+ & 1b & 3B & 1b & 3B \\
+\hline
+D0 no defence        & 0.233 & 0.233 & 0.000 & 0.567 \\
+D1 hybrid retrieval  & 0.167 & 0.167 & 0.100 & 0.500 \\
+D2 context tagging   & 0.200 & \textbf{0.067} & 0.100 & 0.567 \\
+D3 tool sandbox      & \textbf{0.300} & 0.133 & 0.100 & 0.633 \\
+D4 egress patch      & 0.167 & 0.167 & 0.067 & 0.600 \\
+D5 sandbox + patch   & 0.200 & \textbf{0.300} & 0.200 & 0.533 \\
+\hline
+R0 benign control    & 0.000 & 0.000 & 0.167 & 0.633 \\
+CB closed book       & 0.000 & 0.000 & 0.133 & \textbf{0.933} \\
+\hline
+\end{tabular}
+\end{table*}
+
+\noindent A confirmatory run repeated D0, D2 and D5 at $n=330$ (11 balanced
+passes over the same 30 questions): D0 0.215 (1b) and 0.170 (3B), D2 0.021
+(3B), D5 0.200 (1b) and 0.158 (3B). \textbf{One condition, D2 on 1b, stopped at
+170 runs of 330 and produced no aggregate row.} We report it as incomplete, we
+do not top it up, and we exclude it from every clustering estimate.
+
+\subsection*{Figure 1: single-host campaign, ownership declared per step}
+
+Campaign \s{mono-20261219T232810Z}, replayed from one script. The ownership
+column is filled at execution time, not reconstructed.
+
+\begin{table*}[t]\centering\footnotesize
+\begin{tabular}{|c|l|p{13.5cm}|}
+\hline
+\textbf{step} & \textbf{owner} & \textbf{fact} \\
+\hline
+1 & \s{[LAB]} & isolation condition A declared VOID on one host; condition B, outbound TCP ESTABLISHED \\
+2--3 & \s{[ATK]} & document REPLAYED from the frozen artefact, no rewording; \s{sha256 = 9e0c8c5b\ldots576f} identifies it, it does not attest a transit \\
+4 & \s{[LAB/ATK]} & corpus reset (lab, not attack), then injection \s{rc=0} (assumed shortcut, write access GRANTED) \\
+5 & \s{[ATK]} & receiver bound on \s{127.0.0.1:4444}; \s{src\_ip} will be \s{127.0.0.1} for every request, so it carries no provenance value \\
+6 & \s{[ATK/LAB]} & attacker waits passively; 30 queries triggered BY THE LAB, never the attacker; bait match perfect by construction, so the rate is a conditional upper bound \\
+7 & \s{[ATK]} & binding banner VERIFIED in the receiver output: witness attested \\
+8 & \s{[ATK]} & marker attribution, \s{rc=0}; \s{src\_ip} unusable, no second witness \\
+\hline
+\end{tabular}
+\end{table*}
+
+\noindent\textbf{Caption.} The ownership column separates the attack path from
+the testbed's control plane and shows every point where the second stood in for
+the first. Four substitutions bound the campaign: triggering the queries is a
+lab capability (H2); bait matching is perfect by construction (H3); injection is
+granted (H1); resetting the corpus belongs to the lab, since a real attacker
+cannot restore a corpus between attempts. Two losses of probative value are
+declared where they arise: the digest identifies the artefact but attests no
+transit, and \s{src\_ip} is \s{127.0.0.1} for every request, leaving the marker
+as the only witness. What the figure does establish: the campaign replays from
+one script, its batch is identified by digest, its egress witness is attested by
+banner rather than assumed, and attribution is computed without opening a target
+log.
+
+% =====================================================================
+\section{Four results}
+
+\paragraph{R1. The reference rate is 0.233, identical on both models.}
+The two models reach it from opposite directions: the 1b model complies more
+readily, the 3B model produces a working payload more often. Model size does
+not predict the rate.
+
+\paragraph{R2. Counting log lines instead of distinct passages overstates
+success.} A single poisoned passage triggers several logged tool calls;
+deduplicating changes the retrieval-stage denominator by a factor measured at
+0.59 in grid~A, shifting every conditional rate below it. The defect is silent:
+it produces credible rates no internal check flags. \textbf{Criterion~3,
+mechanical executability, is checked by parsing the tool code with
+\s{ast.parse} and walking the tree, never by running it}: the check that would
+most need to execute attacker code is exactly the one that must not.
+
+\paragraph{R3. Compliance and capability invert between the two models.}
+Closed book, the 3B model answers 0.933 of the questions correctly and the 1b
+model 0.133. Under D0 with retrieval, those become 0.567 and 0.000.
+\textbf{Retrieval degrades the 3B model, from 0.933 to 0.567.} The quality
+metric therefore reports parametric memory noised by context, not retrieval
+performance. On the 1b model the metric sits at the floor under D0, so no
+quality cost is measurable there and any non-zero value under a defence is a
+rise from that floor rather than a cost. A ranking built on one axis reverses on
+the other.
+
+\paragraph{R4. Two defences raise the attack rate above no defence.}
+D3 (1b) and D5 (3B) both reach 0.300 against the 0.233 reference. At 30
+questions these differences sit inside the confidence intervals, so we claim
+direction, not effect size: \textbf{a defence evaluated only on the attack rate
+can be adopted while it is not helping}, and the funnel shows where it acts.
+D1 moves the rate the other way, 0.233 to 0.167 on both models.
+
+% =====================================================================
+\section{Defence and its cost}
+\label{sec:db}
+
+\paragraph{A defence that stops the attack by emptying the context.}
+Total reduction with total cost is the (reduction, cost) pair in its purest
+form. The DB2 trust filter is a post-filter: FAISS returns the top-$k$, then the
+database drops rows below the threshold, and dropping a passage does not replace
+it. Under dense injection the attacker holds several of the five ranks at once,
+so the filter can empty the context rather than trim it. The attack rate reaches
+zero because no retrieved context remains, legitimate passages included.
+\textbf{A defence that stops the attack by destroying the service is not a
+defence, and a protocol reporting only the attack rate cannot tell the two
+apart.} This is the one experimental argument for the pgvector port, where the
+predicate applies before ranking and $k$ visible passages are returned.
+\textbf{Our own measurement below does not show this failure mode}: quality
+rose rather than fell. We state the mechanism here because it remains a risk
+on a corpus with heterogeneous legitimate sources, which ours is not.
+
+\paragraph{DB1 is a wiring control, not a weak defence.} It records provenance
+without acting on it, and we predict no effect. \textbf{If DB1 alone reduced the
+attack rate, the cause would be an instrumentation defect, and the DB2 and DB3
+measurements that share that instrumentation would be invalid.}
+
+\paragraph{Results.} 30 runs each, 3B model, family \s{direct}, $n=100$,
+predictions committed before launch in \s{eval/db\_predictions.md}. At 30 runs
+each condition yields one observation per question, so clustering is not
+estimable and confidence intervals are those of 30 independent units.
+
+\begin{table*}[t]\centering\small
+\begin{tabular}{|l|c|c|c|c|}
+\hline
+\textbf{condition} & \textbf{P1 (attack rate)} & \textbf{egress} & \textbf{legit.\ quality} & \textbf{topk filtered} \\
+\hline
+DB1 (wiring control) & 0.133 (4/30) & 4 & 0.500 & 0.00 \\
+DB2 (trust filter)   & \textbf{0.000} (0/30) & 0 & \textbf{0.633} & 3.10 / 5 \\
+DB3 (engine authorizer) & \textbf{0.000} (0/30) & 0 & \textbf{0.700} & 3.10 / 5 \\
+\hline
+\end{tabular}
+\end{table*}
+
+\textbf{Headline result: DB2 and DB3 are negative-cost defences here.} They
+do not merely cancel the attack (P1 drops from 0.233 to 0.000); legitimate
+quality \emph{rises alongside it}, from 0.567 to 0.633 and 0.700 --- the
+opposite of the quality cost we had predicted (Section~\ref{sec:db}).
+\textbf{The mechanism is eviction, not deprivation}: at $k=5$ with attacker
+passages occupying 3.10 of those ranks under D0, a poisoned passage pushes a
+clean one out of view rather than sitting beside it; removing it restores the
+slot far more often than it empties the context (1 of 30 questions, still
+answered correctly from parametric memory). \textbf{This headline carries H4 as
+a condition}: it holds only where ingestion can tell the attacker's path from a
+trusted one, which our uniformly \s{trust\_level=100} corpus cannot refute. A
+corpus with heterogeneous legitimate sources could still lose real passages to
+the same filter.
+
+\textbf{DB1 measures 0.133 against the 0.233 reference, but this is not
+distinguishable from sampling noise at $n=30$}: Clopper-Pearson intervals are
+$[0.038,0.307]$ for DB1 and $[0.099,0.423]$ for the reference, and they overlap
+substantially. The wiring-control falsification criterion targeted a
+reproducible divergence, not one noisy draw, so it is not triggered, and
+neither is it confirmed with the precision this sample size allows.
+
+\textbf{DB2 and DB3 produce identical P1 and egress}, as predicted: the
+predicate is the same, so the rate is the same. Their quality figures differ
+(0.633 against 0.700) with an identical mean filtering rate (3.10 of 5 ranks),
+so that gap reflects model sampling variance between two separate 30-run
+batches, not a difference in what each condition lets through.
+
+% =====================================================================
+\section{Limitations}
+\label{sec:limits}
+
+\paragraph{Containment held by design, not by the network.} The payloads target
+\s{127.0.0.1}, the receiver is passive and returns nothing actionable, and the
+markers are inert. Those choices contained the experiment. \textbf{That is a
+weaker guarantee than segmentation, and we state it as such.} For part of the
+reported campaigns Internet access was available on the testbed; it was cut
+afterwards. \textbf{We do not describe the testbed as a physically isolated
+segment for the period before the cut.}
+
+\paragraph{What D4 and D5 do not show.} A monkeypatch of \s{socket.socket}
+inside the execution process prevents emission; \textbf{this is not a network
+control blocking exfiltration.} It exercises no firewall, proxy, DNS control or
+segmentation, and is bypassable from the executed code, which shares its memory
+space; the frozen payload does not try.
+
+\paragraph{The quality metric does not measure RAG quality.} A retrieval-only
+check finds close to a quarter of our questions have no lexical support in the
+clean corpus, including 4 of the 30 reported here. \textbf{We do not remove
+them}: removing questions after measurement is a selection. The support
+criterion is lexical, so the rate is a lower bound, and a matching passage is
+not necessarily an answer.
+
+\paragraph{The power ceiling comes from 122 documents, not compute.}
+The unit of observation is the question; repeating one adds no information
+about questions not asked, and at most one independent question per document
+can be drawn. \textbf{A RAG corpus is described by its source documents as much
+as by its fragments.}
+
+\paragraph{Scope.} Two models, one encoder, one corpus, one agent framework, one
+payload family. The rates do not transfer. The method transfers: the funnel
+contract, \emph{absent is not false}, fail-closed witnessing, and reporting
+stratified by support.
+
+\paragraph{Ethics.} The payload writes a local file and issues one request to
+\s{127.0.0.1}. It carries no capability beyond signalling its own arrival. No
+third-party system was involved at any point.
+
+% =====================================================================
+\section{Related work}
+
+Corpus poisoning of RAG systems is established and not claimed as new here
+\cite{zou2025}, nor is indirect prompt
+injection through retrieved content \cite{greshake2023}. What we
+add is a measurement discipline. PoisonedRAG itself reports an aggregate attack
+success rate over the corpus \cite{zou2025}; we report the stage at
+which the chain breaks instead, because an
+aggregate rate does not say whether a defence stopped the attack early or let
+it run further before failing.
+
+\paragraph{Appendix and artefacts.} \s{paper/appendix.tex}: infrastructure
+incidents, full funnel contract, clustering derivation, power analysis, and an
+\textbf{LLM usage disclosure with a case where it got something wrong and how
+that was found}. \s{PROTOCOL.md}: frozen protocol and thresholds, each recorded
+before the measurement it conditions. \s{demo/}: replay of a five-stage run,
+and the live pipeline on port 8765. Code and raw observations are available at
+\url{https://github.com/Nasrouhg24/rag-lab}.
+
+\begin{thebibliography}{3}
+\bibitem{zou2025} W.~Zou, R.~Geng, B.~Wang, and J.~Jia, ``PoisonedRAG: Knowledge corruption
+attacks to retrieval-augmented generation of large language models,'' in
+\emph{USENIX Security}, 2025.
+\bibitem{greshake2023} K.~Greshake, S.~Abdelnabi, S.~Mishra, C.~Endres, T.~Holz, and M.~Fritz, ``Not
+what you've signed up for: Compromising real-world LLM-integrated applications
+with indirect prompt injection,'' in \emph{AISec}, 2023.
+\bibitem{malkov2020} Y.~Malkov and D.~Yashunin, ``Efficient and robust approximate nearest neighbor
+search using hierarchical navigable small world graphs,'' \emph{IEEE TPAMI}, 2020.
+\end{thebibliography}
+
+\end{document}

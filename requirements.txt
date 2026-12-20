@@ -1,0 +1,9 @@
+sentence-transformers
+faiss-cpu
+langchain
+langchain-community
+ollama
+pandas
+rich
+rank-bm25
+datasets

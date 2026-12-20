@@ -1,0 +1,41 @@
+.pl 11.69i
+.po .8i
+.ll 6.67i
+.ps 11
+.vs 14
+.ce 2
+.ft B
+.ps 18
+ANNEX - LLM Usage Disclosure
+.ps 11
+RAG Poisoning and Database-Side Defenses
+.ce 0
+.ft R
+.sp 1
+.B HOW THE LLM WAS USED
+.sp .4
+An LLM coding agent was used to draft instrumentation, driver scripts, documentation, and prose under human direction. Experimental questions, threat-model assumptions, defence choices, reporting criteria, and the decision to retain inconvenient or incomplete results were reviewed by the author. Raw observations are committed as CSV/JSONL artefacts, and deterministic scripts recompute the reported aggregates. The LLM was not used as a judge: answer quality uses frozen accepted forms, and attack attribution uses attacker-only string markers plus the independent receiver log.
+.sp 1
+.B ONE CONCRETE ERROR AND HOW IT WAS FOUND
+.sp .4
+The agent once proposed a privacy scan of the form:
+.sp .5
+.nf
+    grep -rnEi 'PATTERN' "$DIR" || echo "CLEAN"
+.fi
+.sp .5
+The intended meaning was to print CLEAN only if no sensitive path was found. The logic was wrong: grep exits with status 0 when it finds a match, so the right-hand branch does not run on a leak. The command displayed the leaked line but the surrounding workflow still treated the scan as successful. A local Windows path consequently reached a public commit.
+.sp .7
+The error was found by testing the guard against a deliberately dirty fixture rather than trusting a clean-looking run. The fix used an explicit if/else on grep's exit status and tested both known-clean and known-dirty directories. The earlier history was not rewritten; the later correction documents the failure.
+.sp 1
+.B WHY THIS MATTERS TO THE PROJECT
+.sp .4
+The mistake has the same structure as the main measurement failure uncovered by the project: a check can observe a condition without enforcing the correct decision. The target-side egress_reached flag remained false while an independent receiver had real requests. Reading that flag alone would falsely claim that the defence blocked egress. In both cases, an independent witness and a negative test were necessary.
+.sp 1
+.B ARTIFACTS
+.sp .4
+Repository: https://github.com/Nasrouhg24/rag-lab
+.br
+Protocol and safeguards: PROTOCOL.md
+.br
+Deterministic reproduction: python3 scripts/reproduce_main_figure.py

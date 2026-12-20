@@ -1,0 +1,83 @@
+.pl 8.27i
+.po .65i
+.ll 10.35i
+.ps 18
+.vs 24
+.ce 1
+.ft B
+.ps 30
+WHERE DOES A RAG POISONING ATTACK STOP?
+.ps 16
+T8 - Advanced Data Management - Ch13 Vector Databases
+.ft R
+.ce 0
+.sp 1
+.B FIVE-STAGE FUNNEL
+.sp .5
+.ce 1
+INGESTED  ->  RETRIEVED  ->  CONTEXT  ->  TOOL  ->  EGRESS
+.ce 0
+.sp 1
+.B THREAT MODEL
+.br
+The attacker contributes text to an indexed source; no account, shell, model, or index access. Perfect bait matching makes every rate a conditional upper bound.
+.sp .7
+.B MEASUREMENT
+.br
+122 Natural Questions documents -> 30,000 fragments; 30 covered questions; two local Llama models; passive JSONL logs. Principal criterion: an attacker-only marker inside the actual tool argument.
+.bp
+.ce 1
+.ft B
+.ps 28
+DATABASE PROVENANCE STOPS THE ATTACK
+.ps 16
+Real observations — 30 questions — Llama 3.2 3B
+.ce 0
+.ft R
+.sp 1
+.nf
+Condition                   Attack P1       Egress        Quality
+-----------------------------------------------------------------
+D0 - no defense                0.233       observed        0.567
+DB1 - metadata only            0.133          4            0.500
+DB2 - trust filter             0.000          0            0.633
+DB3 - engine predicate         0.000          0            0.700
+.fi
+.sp 1
+.B WHY QUALITY RISES
+.br
+Poisoned passages occupied 3.10 of 5 retrieved slots. Filtering restores clean passages: eviction, not deprivation. Median predicate overhead is 1.7--2.6 ms.
+.sp .7
+.B CONDITION H4
+.br
+Ingestion must distinguish unverified from trusted sources. If both use the same path, DB1--DB3 have no effect.
+.bp
+.ce 1
+.ft B
+.ps 28
+LIVE DEMO, LIMITS, REPRODUCIBILITY
+.ce 0
+.ft R
+.ps 18
+.sp .7
+.B DEMO
+.nf
+    python demo/live_demo.py --replay
+    open http://127.0.0.1:8765
+.fi
+.sp .5
+Verbatim run and receiver logs. Stages 1--4 are witnessed by the target; stage 5 only by the independent receiver. Live mode is stochastic; replay is the reliable fallback.
+.sp .7
+.B LIMITS TO SAY ALOUD
+.br
+Best-case bait matching; one corpus, encoder, agent and payload family; SQLite authorizer is not PostgreSQL RLS; benign loopback containment is not network segmentation.
+.sp .7
+.B REPRODUCE IN ONE COMMAND
+.nf
+    python3 scripts/reproduce_main_figure.py
+.fi
+.sp .6
+.ce 1
+.ft B
+https://github.com/Nasrouhg24/rag-lab
+.ce 0

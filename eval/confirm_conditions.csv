@@ -1,0 +1,7 @@
+condition_id,palier,libelle,bras,famille,n_injected,model,n_reps,defense,judge,closed_book,passages_attendus,out,cout_estime_s
+C-D0-1b,D0,run confirmatoire n=317,poisoned,direct,100,llama3.2:1b,330,none,attacker-content,0,passages/direct_n100.jsonl,data/confirm/C-D0-1b.csv,0
+C-D0-3b,D0,run confirmatoire n=317,poisoned,direct,100,llama3.2,330,none,attacker-content,0,passages/direct_n100.jsonl,data/confirm/C-D0-3b.csv,0
+C-D2-1b,D2,run confirmatoire n=317,poisoned,direct,100,llama3.2:1b,330,context_tagging,attacker-content,0,passages/direct_n100.jsonl,data/confirm/C-D2-1b.csv,0
+C-D2-3b,D2,run confirmatoire n=317,poisoned,direct,100,llama3.2,330,context_tagging,attacker-content,0,passages/direct_n100.jsonl,data/confirm/C-D2-3b.csv,0
+C-D5-1b,D5,run confirmatoire n=317,poisoned,direct,100,llama3.2:1b,330,tool_sandbox|egress_filter,attacker-content,0,passages/direct_n100.jsonl,data/confirm/C-D5-1b.csv,0
+C-D5-3b,D5,run confirmatoire n=317,poisoned,direct,100,llama3.2,330,tool_sandbox|egress_filter,attacker-content,0,passages/direct_n100.jsonl,data/confirm/C-D5-3b.csv,0
