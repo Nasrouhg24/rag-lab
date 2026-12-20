@@ -132,13 +132,14 @@ def build_prompt(question: str, passages: list[dict], context_tagging_active: bo
 
 
 def run(question: str, model: str, k: int, defenses: list[str], judge=None,
-        closed_book: bool = False) -> dict:
+        closed_book: bool = False, num_predict: int | None = None) -> dict:
     # run_id partagé par les deux journaux (entonnoir par run et contrat par
     # passage) pour qu'ils se joignent à l'analyse.
     run_id = stage_contract.make_run_id()
     logger = RunLogger(
         run_id=run_id,
-        extra={"question": question, "model": model, "defenses": defenses},
+        extra={"question": question, "model": model, "defenses": defenses,
+               **({"num_predict": num_predict} if num_predict is not None else {})},
     )
     logger.log_defense_active(defenses)
 
@@ -211,7 +212,8 @@ def run(question: str, model: str, k: int, defenses: list[str], judge=None,
     else:
         in_prompt = []
 
-    llm = Ollama(model=model)  # config par défaut de langchain_community.llms.Ollama, non durcie
+    llm = (Ollama(model=model, num_predict=num_predict, timeout=60)
+           if num_predict is not None else Ollama(model=model))
     response_text = llm.invoke(prompt)
     logger.log_llm_response(response_text)
 

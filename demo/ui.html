@@ -58,7 +58,7 @@ function renderLive(s){
   $('controlButton').disabled=busy;
   $('attackButton').disabled=busy||!controlSaved||controlSaved.question!==selected||controlSaved.correct!==true;
   $('attackButton').textContent='2 · Run poisoning';
-  $('footer').textContent=s.changement_erreur||s.erreur_outillage||s.message||'A live model run is stochastic. Evidence appears after each completed attempt.';
+  $('footer').textContent=(s.changement_erreur||s.erreur_outillage||s.message||'A live model run is stochastic.')+' · Demo output cap: 256 tokens.';
   const history=s.historique.filter(x=>x.result);
   const picked=history.find(x=>x.n===selectedAttempt)||(s.courant?.run_id?null:history.at(-1));
   const r=picked?.result||s.courant||{};
