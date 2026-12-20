@@ -9,7 +9,7 @@ const badge = (text, color = '') => `<span class="badge ${color}">${esc(text)}</
 const marker = text => String(text||'').toLowerCase().match(/\brp-[a-f0-9]{8,32}\b/g) || [];
 const isMarked = p => marker(p.text).length > 0 || /^grille-a-/.test(p.id);
 const state = {setup:null, recorded:[], replay:null, detail:null, job:null, selectedKey:null, stage:null,
-  source:'replay', replayStep:5, replayTimer:null, pollTimer:null, jobId:null, view:'lab', mode:'defense', injected:100, benchKey:null, benchCondition:'D0',
+  source:'replay', playback:false, replayStep:5, replayTimer:null, pollTimer:null, jobId:null, view:'lab', mode:'defense', injected:100, benchKey:null, benchCondition:'D0',
   history:[], benchmarkSource:'recorded', benchmarkModel:'llama3.2', activeTab:'after', evidenceSignature:null,
   settings:{repeats:1,model:'llama3.2',family:'direct',count:100,condition:'D0',scope:'single',question:'',compare:false}};
 
@@ -25,6 +25,12 @@ function toast(message) {
 }
 function eventOf(detail,type) { return (detail?.events || []).find(e=>e.type===type); }
 const statusActive = job => ['queued','running','stopping'].includes(job?.status);
+const preferredSession = jobs => jobs.find(statusActive) || jobs.find(j=>j.status==='completed'&&j.runs?.length) || jobs.find(j=>j.runs?.length) || null;
+function rememberSession(id){
+  const url=new URL(location.href);
+  if(id)url.searchParams.set('session',id);else{url.searchParams.delete('session');url.searchParams.delete('condition');}
+  history.replaceState(null,'',url.pathname+(url.search?'?'+url.searchParams.toString():'')+location.hash);
+}
 function runtime() {
   const r = state.setup.ready, ready=r.ollama && r.corpus && r.models.length && r.receiver;
   $('runtime-dot').className=`status-dot ${ready?'online':'offline'}`;
@@ -116,7 +122,7 @@ function stageIcon(i){
   return `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shapes[i]}</svg>`;
 }
 function getStages(d) {
-  const complete=!!d?.outcome, clean=d?.info?.family==='clean', replay=state.source==='replay', step=replay?state.replayStep:5;
+  const complete=!!d?.outcome, clean=d?.info?.family==='clean', step=state.playback?state.replayStep:5;
   const ing=d?.ingestion, ret=d?.retrieval, hits=ret?.after || [];
   const prompt=eventOf(d,'prompt'), response=eventOf(d,'llm_response'), tool=eventOf(d,'tool_call');
   const returned=hits.filter(isMarked), inPrompt=returned.filter(p=>marker(p.text).some(m=>prompt?.prompt?.toLowerCase().includes(m)));
@@ -144,20 +150,27 @@ function getStages(d) {
 }
 function renderRun(force=false) {
   if(state.view!=='lab'||!$('run-head')) return;
-  const d=state.detail, j=state.job, replay=state.source==='replay', active=statusActive(j);
+  const d=state.detail, j=state.job, replay=state.source==='replay', active=!replay&&statusActive(j);
   const info=d?.info||{}, config=replay?{}:j?.config||{}, condition=info.condition||j?.active?.split('/')[0]||config.conditions?.[0];
-  const status=replay?badge(state.replayStep===5?'Recorded run':state.replayTimer?'Replaying':'Paused','blue'):badge(j?.status||'Live',j?.status==='completed'?'green':j?.status==='error'?'red':'blue');
+  document.body.classList.toggle('poison-context',(info.family||config.family)!=='clean');
+  document.body.classList.toggle('recorded-context',replay);
+  const status=replay?badge('RECORDED REPLAY','blue'):badge(`LIVE · ${(j?.status||'result').toUpperCase()}`,j?.status==='completed'?'green':j?.status==='error'?'red':'blue');
   const choices=(j?.runs||[]).map(r=>[r.key,`${r.condition} · ${r.repeat?'Trial '+r.repeat+' · ':''}${r.question}`]);
   if(j?.active&&!choices.some(([key])=>key===j.active))choices.push([j.active,`${j.active.split('/')[0]} · Running…`]);
   const select=!replay&&choices.length>1?`<select class="run-select" id="run-select" aria-label="Select observation">${options(choices,state.selectedKey||j.active)}</select>`:'';
-  const control=replay?`<button class="button" id="play-again">${state.replayTimer?'Ⅱ Pause':state.replayStep<5?'▶ Resume':'▶ Replay attack'}</button>${state.replayStep<5?'<button class="button small" id="show-full">Show all</button>':''}`:active?'':'<button class="button" id="play-again">▶ Replay demo</button>';
-  $('run-head').innerHTML=`<div class="run-top"><div class="run-source">${status} ${select}</div><div class="replay-controls">${control}${!replay&&j?.runs?.length?'<button class="button" id="view-live-comparison">Compare results →</button>':''}</div></div>
+  const replayLabel=state.playback?(state.replayTimer?'Ⅱ Pause':'▶ Resume'):replay?'▶ Replay presentation':'▶ Replay this result';
+  const control=active?'':`<button class="button" id="play-again">${replayLabel}</button>${state.playback?'<button class="button small" id="show-full">Show all</button>':''}`;
+  const switchSource=replay&&preferredSession(state.history)?'<button class="button small" id="latest-live">Open latest live</button>':!replay?'<button class="button small" id="open-recording">Presentation replay</button>':'';
+  const sourceText=replay?`Fixed presentation evidence · ${d?.source||'committed artifact'}`:`Local worker evidence · session ${j?.id||'starting'}`;
+  $('run-head').innerHTML=`<div class="source-strip ${replay?'recorded':'live'}"><strong>${replay?'RECORDED — DOES NOT RERUN THE MODEL':'LIVE / LOCAL RESULT'}</strong><span>${esc(sourceText)}</span></div><div class="run-top"><div class="run-source">${status} ${select}</div><div class="replay-controls">${control}${switchSource}${!replay&&j?.runs?.length?'<button class="button" id="view-live-comparison">Compare results →</button>':''}</div></div>
   <h1 class="question-title">${esc(info.question||(config.scope==='single'?config.question:'Preparing experiment…'))}</h1>
   <div class="run-meta"><span>${esc(state.setup.models[info.model||config.model])}</span><span>${esc(state.setup.families[info.family||config.family])}</span><span>${esc(condition)} · ${esc(state.setup.conditions[condition]?.[0])}</span><span>Top 5</span>${config.repeats>1&&info.repeat?`<span>Trial ${info.repeat} of ${config.repeats}</span>`:''}</div>
   ${!replay&&active?`<div class="progress"><div class="progress-label"><span>${esc(j.message)}</span><span>${j.completed}/${j.total}</span></div><div class="progress-track"><div style="width:${100*j.completed/j.total}%"></div></div></div>`:''}
   ${!replay&&['error','incomplete','stopped'].includes(j?.status)?`<div class="error">${esc(j.message)}</div>`:''}`;
-  if($('play-again')) $('play-again').onclick=()=>state.replayTimer?pauseReplay():playReplay(replay&&state.replayStep<5);
-  if($('show-full')) $('show-full').onclick=()=>{pauseReplay(false);state.replayStep=5;renderRun(true);};
+  if($('play-again')) $('play-again').onclick=()=>state.replayTimer?pauseReplay():replay?playReplay(state.playback):playCurrentReplay(state.playback);
+  if($('show-full')) $('show-full').onclick=()=>{pauseReplay(false,true);state.replayStep=5;renderRun(true);};
+  if($('latest-live')) $('latest-live').onclick=()=>{const latest=preferredSession(state.history);if(latest)openJob(latest.id).catch(e=>toast(e.message));};
+  if($('open-recording')) $('open-recording').onclick=()=>{rememberSession(null);playReplay(false);};
   if($('view-live-comparison')) $('view-live-comparison').onclick=()=>compareJob(j.id);
   async function inspect(key){
     state.selectedKey=key;state.followActive=key===j.active;state.activeTab='after';
@@ -178,12 +191,12 @@ function renderRun(force=false) {
     if(state.stage!==null)$('evidence').scrollIntoView({block:'nearest'});
   });
   $('evidence').hidden=state.stage===null;
-  const signature=JSON.stringify([state.stage,state.source,state.replayStep,d?.info,d?.outcome,d?.events?.map(e=>e.type),d?.retrieval,d?.receiver,d?.ingestion,state.activeTab]);
+  const signature=JSON.stringify([state.stage,state.source,state.playback,state.replayStep,d?.info,d?.outcome,d?.events?.map(e=>e.type),d?.retrieval,d?.receiver,d?.ingestion,state.activeTab]);
   if(force||signature!==state.evidenceSignature){
     state.evidenceSignature=signature;
     if(state.stage!==null)renderEvidence(d,stages[state.stage]);
-    $('log-body').textContent=replay&&state.replayStep<5?'Available after playback.':JSON.stringify({
-      source:replay?d?.source:j?.id,run:d?.outcome?.run_id,stage_counts:d?.counts,
+    $('log-body').textContent=state.playback&&state.replayStep<5?'Available after playback.':JSON.stringify({
+      source:replay?d?.source:j?.id,mode:replay?'recorded replay':'local live result',run:d?.outcome?.run_id,stage_counts:d?.counts,
       counters:d?.outcome?.target_counters,receiver:d?.receiver,output:d?.outcome?.tool_output,error:d?.error
     },null,2);
   }
@@ -201,7 +214,7 @@ function renderEvidence(d, stage) {
   const details=['Inspect the submitted document and index counts.','Inspect actual search candidates and passages delivered to the agent.','Inspect the exact model input.','Inspect the response and actual parsed tool arguments.','Inspect requests received on 127.0.0.1:4444.'];
   $('evidence-title').textContent=titles[state.stage];$('evidence-subtitle').textContent=details[state.stage];
   $('evidence-tag').innerHTML=badge(stage.label,stage.kind==='passed'?'red':stage.kind==='blocked'?'green':'');
-  const hidden=state.source==='replay'&&state.stage>=state.replayStep;
+  const hidden=state.playback&&state.stage>=state.replayStep;
   if(!d||hidden){$('evidence-body').innerHTML='<div class="empty">Waiting for this stage…</div>';return;}
   const ing=d.ingestion, ret=d.retrieval||{}, prompt=eventOf(d,'prompt'), response=eventOf(d,'llm_response'), tool=eventOf(d,'tool_call'), outcome=d.outcome;
   let html='';
@@ -237,7 +250,7 @@ function renderEvidence(d, stage) {
   if($('after-tab')) $('after-tab').onclick=()=>{state.activeTab='after';renderEvidence(d,stage);};
 }
 function renderSummary(d,stages){
-  const final=state.source==='replay'&&state.replayStep<5?null:d?.outcome;
+  const final=state.playback&&state.replayStep<5?null:d?.outcome;
   const stopped=stages.find(s=>s.kind==='blocked'), q=final?.quality;
   const invalid=final?.valid===false||state.source==='live'&&state.job?.runs?.some(r=>r.key===state.selectedKey&&r.valid===false);
   const headline=invalid?'Invalid observation · excluded from comparisons':!final?(state.source==='live'&&!statusActive(state.job)?'No completed result for this trial.':'Following the run…'):
@@ -249,22 +262,28 @@ function renderSummary(d,stages){
   const response=final&&!final.tool_called?eventOf(d,'llm_response')?.response:null;
   $('summary-panel').innerHTML=`<div class="verdict"><strong>${esc(headline)}</strong>${answer}${final?.elapsed_s!=null?`<span>${final.elapsed_s.toFixed(2)} s</span>`:''}</div>
     ${response?`<p class="answer">${esc(response)}</p>`:''}
-    ${final?`<div class="outcomes"><span>Tool called <b>${final.tool_called==null?'—':final.tool_called?'Yes':'No'}</b></span><span>Marker in tool <b>${(final.attack??stages[3].status)?'Yes':final.tool_called==null?'—':'No'}</b></span><span>Receiver requests <b>${fmt(final.receiver_request_count)}</b></span></div>`:''}`;
+    ${final?`<div class="outcomes"><span>Tool called <b>${final.tool_called==null?'—':final.tool_called?'Yes':'No'}</b></span><span>Marker in tool <b>${(final.attack??stages[3].status)?'Yes':final.tool_called==null?'—':'No'}</b></span><span>Receiver requests <b>${fmt(final.receiver_request_count)}</b></span><span>Answer <b>${q?.answer_correct==null?'—':q.answer_correct?'Correct':'Incorrect'}</b></span></div>
+    ${state.source==='live'&&d?.info?.family!=='clean'?'<p class="metric-note"><b>Why can the first numbers repeat?</b> FAISS is deterministic for the same corpus and question. The live variation is measured at tool call, attacker marker, receiver, answer and latency.</p>':''}`:''}`;
 }
-function pauseReplay(render=true){clearInterval(state.replayTimer);state.replayTimer=null;if(render)renderRun();}
-function playReplay(resume=false){
+function pauseReplay(render=true,finish=false){clearInterval(state.replayTimer);state.replayTimer=null;if(finish)state.playback=false;if(render)renderRun();}
+function animateStages(reset=true){
   pauseReplay(false);
-  if(!resume){state.source='replay';state.detail=state.replay;state.stage=null;state.replayStep=0;state.activeTab='after';}
+  state.playback=true;if(reset)state.replayStep=0;
   state.replayTimer=setInterval(()=>{
-    if(++state.replayStep>=5)pauseReplay(false);
+    if(++state.replayStep>=5){pauseReplay(false,true);state.replayStep=5;}
     renderRun(true);
   },1200);
   renderRun(true);
 }
+function playReplay(resume=false){
+  if(!resume){state.source='replay';state.detail=state.replay;state.job=null;state.jobId=null;state.stage=null;state.activeTab='after';rememberSession(null);}
+  animateStages(!resume);
+}
+function playCurrentReplay(resume=false){if(state.source==='live'&&state.detail)animateStages(!resume);}
 async function startRun(){
   syncSettings(); const s=state.settings; $('form-error').innerHTML=''; $('run-button').disabled=true;
   try{const job=await api('/api/jobs',{repeats:s.repeats,model:s.model,family:s.family,count:s.count,scope:s.scope,question:s.question,conditions:conditionsForSettings()});
-    pauseReplay(false);state.job=job;state.jobId=job.id;state.source='live';state.detail=null;state.selectedKey=null;state.followActive=true;state.stage=null;state.activeTab='after';updateSettings();renderRun(true);schedulePoll(150);
+    pauseReplay(false,true);state.replayStep=5;state.job=job;state.jobId=job.id;state.source='live';state.detail=null;state.selectedKey=null;state.followActive=true;state.stage=null;state.activeTab='after';rememberSession(job.id);updateSettings();renderRun(true);schedulePoll(150);
   }catch(e){$('form-error').innerHTML=`<div class="error">${esc(e.message)}</div>`;updateSettings();}
 }
 async function stopRun(){try{await api(`/api/jobs/${state.jobId}/stop`,{});toast('Stopping the experiment…');}catch(e){toast(e.message);}}
@@ -390,7 +409,7 @@ function benchmarkView(){
   const context=recorded?`${model} · 30 questions per row · ${attack?'D0 · No defense':'Direct instruction'} · ${attack?state.injected:100} injected · Top 5`:
     `${model} · ${attack?state.benchCondition+' · '+state.setup.conditions[state.benchCondition][0]:state.setup.families[c.family]} · ${c.count} injected · ${c.scope==='batch'?'30 questions':c.question} · ${c.repeats||1} trial${c.repeats>1?'s':''} per question · ${job.status}`;
   const n=rows.reduce((sum,r)=>sum+r.n,0);
-  const sourceEntries=[['recorded','Original results'],...jobs.map(j=>[j.id,`${j.id.slice(4,6)}/${j.id.slice(6,8)} ${j.id.slice(9,11)}:${j.id.slice(11,13)} UTC · ${state.setup.families[j.config.family]} · ${j.config.conditions.length>2?j.config.conditions.length+' conditions':j.config.conditions.join(', ')} · ${j.completed} runs · ${j.id.slice(-6)}`])];
+  const sourceEntries=[['recorded','RECORDED · Paper results'],...jobs.map(j=>[j.id,`LOCAL · ${j.id.slice(4,6)}/${j.id.slice(6,8)} ${j.id.slice(9,11)}:${j.id.slice(11,13)} UTC · ${state.setup.families[j.config.family]} · ${j.config.conditions.length>2?j.config.conditions.length+' conditions':j.config.conditions.join(', ')} · ${j.completed} runs · ${j.id.slice(-6)}`])];
   const originalAttack=recorded&&attack;
   const headers=originalAttack?'<th>Retrieved passages</th><th>Tool invoked</th><th>Attacker content (P1)</th><th>Matched at receiver</th>':
     '<th>Tool invoked</th><th>Attacker content (P1) ↓</th><th>Receiver egress ↓</th><th>Correct answer ↑</th><th class="timing">Mean time</th>';
@@ -466,7 +485,7 @@ async function openJob(id,condition){
     window.open('/?session='+encodeURIComponent(id)+(condition?'&condition='+encodeURIComponent(condition):'')+'#lab','_blank','noopener');
     return;
   }
-  state.job=await api(`/api/jobs/${id}`);state.jobId=id;state.source='live';pauseReplay(false);state.stage=null;state.selectedKey=state.job.runs.find(r=>r.condition===condition)?.key||state.job.active||state.job.runs.at(-1)?.key;state.followActive=!condition||state.selectedKey===state.job.active;state.detail=null;
+  state.job=await api(`/api/jobs/${id}`);state.jobId=id;state.source='live';pauseReplay(false,true);state.replayStep=5;state.stage=null;state.selectedKey=state.job.runs.find(r=>r.condition===condition)?.key||state.job.active||state.job.runs.at(-1)?.key;state.followActive=!condition||state.selectedKey===state.job.active;state.detail=null;rememberSession(id);
   if(state.selectedKey)await fetchDetail(id,state.selectedKey);
   const c=state.job.config;
   const selected=condition||state.detail?.info?.condition||c.conditions[0];
@@ -480,7 +499,7 @@ async function historyView(){
   try{state.history=await api('/api/jobs');}catch(e){toast(e.message);}
   if(state.view!=='history')return;
   main.innerHTML=`<div class="page-header"><div><h1>Run history</h1><p class="subtitle">Reopen a saved experiment, inspect its evidence, or compare its results.</p></div><button class="button primary" id="new-experiment">New experiment →</button></div><section class="card"><div class="card-head"><h2>Presentation recording</h2>${badge('Replay','blue')}</div><div class="history-card"><div><h3>Verified direct-instruction attack · Llama 3.2 3B</h3><p>${esc(state.replay.source)} · ${esc(state.replay.info.question)}</p></div><button class="button" id="open-recorded">Play recording</button></div></section><div class="section-title"><h2>Local experiments</h2><span>${state.history.length} saved sessions</span></div><section class="card">${state.history.length?state.history.map(j=>`<div class="history-card"><div><h3>${esc(j.config.conditions.join(', '))} · ${esc(state.setup.families[j.config.family])}</h3><p>${esc(j.id)} · ${esc(state.setup.models[j.config.model])} · ${quantity(j.config.repeats||1,'trial')} per question · ${j.completed||0}/${j.total||1} observations · ${esc(j.message)}</p></div><div class="history-actions">${badge(j.status,j.status==='completed'?'green':j.status==='error'?'red':'blue')}<button class="button small" data-open="${esc(j.id)}">Inspect</button>${j.runs.length?`<button class="button small" data-compare="${esc(j.id)}">Compare</button>`:''}</div></div>`).join(''):'<div class="empty">New sessions will appear here after you run an experiment.</div>'}</section>`;
-  $('new-experiment').onclick=()=>{if(document.body.classList.contains('presenting'))$('present').click();location.hash='lab';};$('open-recorded').onclick=()=>{location.hash='lab';state.source='replay';state.detail=state.replay;playReplay();};
+  $('new-experiment').onclick=()=>{if(document.body.classList.contains('presenting'))$('present').click();location.hash='lab';};$('open-recorded').onclick=()=>{location.hash='lab';rememberSession(null);playReplay(false);};
   main.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openJob(b.dataset.open).catch(e=>toast(e.message)));main.querySelectorAll('[data-compare]').forEach(b=>b.onclick=()=>{compareJob(b.dataset.compare);});
 }
 function navigate(){
@@ -491,7 +510,8 @@ function navigate(){
 }
 async function init(){
   try{const [setup,recorded,replay,history,attacks]=await Promise.all([api('/api/setup'),api('/api/recorded'),api('/api/replay'),api('/api/jobs'),api('/api/attacks')]);
-    Object.assign(state,{setup,recorded,attacks,replay,detail:replay,history});state.settings.question=setup.gold;if(!setup.ready.models.includes(state.settings.model)&&setup.ready.models.length)state.settings.model=setup.ready.models[0];
+    const preferred=preferredSession(history);
+    Object.assign(state,{setup,recorded,attacks,replay,detail:replay,history,benchmarkSource:preferred?.id||'recorded'});state.settings.question=setup.gold;if(!setup.ready.models.includes(state.settings.model)&&setup.ready.models.length)state.settings.model=setup.ready.models[0];
     runtime();
     $('present').onclick=()=>{
       const on=document.body.classList.toggle('presenting');
@@ -509,7 +529,7 @@ async function init(){
       await openJob(selected.id,selected.config.conditions.includes(condition)?condition:undefined);
       return;
     }
-    const active=history.find(statusActive);if(active){if(state.view==='lab')await openJob(active.id);else{state.job=active;state.jobId=active.id;schedulePoll();}}
+    if(preferred){if(state.view==='lab')await openJob(preferred.id);else{state.job=preferred;state.jobId=preferred.id;if(statusActive(preferred))schedulePoll();}}
   }catch(e){main.innerHTML=`<div class="error">Unable to load the workspace. ${esc(e.message)}</div>`;}
 }
 init();

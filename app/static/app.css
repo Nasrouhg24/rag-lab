@@ -22,7 +22,15 @@
 }
 body {
   margin:0;
-  min-height:100vh
+  min-height:100vh;
+  background:#f5f6f8;
+  transition:background-color .45s ease
+}
+body.poison-context {
+  background:#fbf3ee
+}
+body.recorded-context {
+  background:#f3f5f8
 }
 a {
   color:inherit;
@@ -385,6 +393,49 @@ main {
   flex-wrap:wrap;
   font-size:11px;
   color:var(--muted)
+}
+.source-strip {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  margin:-2px -2px 18px;
+  padding:10px 13px;
+  border:1px solid;
+  border-radius:8px;
+  font-size:12px
+}
+.source-strip strong {
+  flex:none;
+  font-size:10px;
+  letter-spacing:.08em
+}
+.source-strip span {
+  color:var(--muted);
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap
+}
+.source-strip.live {
+  border-color:#badfc9;
+  background:#eff9f3
+}
+.source-strip.live strong {
+  color:#176443
+}
+.source-strip.recorded {
+  border-color:#cbd9eb;
+  background:#f0f5fb
+}
+.source-strip.recorded strong {
+  color:#2059a2
+}
+.metric-note {
+  margin-top:12px;
+  padding:10px 12px;
+  border-left:3px solid #d98964;
+  background:#fff7f1;
+  color:#6d5549;
+  font-size:12px
 }
 .question-title {
   font-size:25px;
@@ -908,6 +959,11 @@ main {padding-top:24px}
   .flow>div+div {border-left:0;border-top:1px solid var(--line)}
   .flow strong {font-size:17px}
   .run-source {flex-basis:100%}
+  .run-top,.replay-controls {flex-wrap:wrap}
+  .replay-controls {width:100%}
+  .replay-controls .button {flex:1 1 135px}
+  .source-strip {align-items:flex-start;flex-direction:column;gap:4px}
+  .source-strip span {white-space:normal;overflow-wrap:anywhere}
   .run-meta span+span,.outcomes span+span {padding-left:0;border-left:0}
   .run-meta,.outcomes {gap:8px 12px;font-size:12px}
   .switch button {font-size:12px;padding:8px}

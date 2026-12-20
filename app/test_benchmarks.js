@@ -32,4 +32,9 @@ for(const change of [{repeats:1},{count:1},{top_k:3},{model:'1B'},{scope:'batch'
 }
 const rows=context.matchedAttacks(anchor,[{...alt,status:'stopped'},alt,{...alt,id:'older'}],'D0');
 assert.deepEqual(Array.from(rows,r=>r.source),['A','B']);
+const active={...anchor,id:'LIVE',status:'running'};
+const empty={...anchor,id:'EMPTY',status:'error',runs:[]};
+assert.equal(context.preferredSession([empty,anchor]).id,'A');
+assert.equal(context.preferredSession([anchor,active]).id,'LIVE');
+assert.equal(context.preferredSession([empty]),null);
 console.log('Benchmark aggregation, stage rates, variation and matching passed.');
