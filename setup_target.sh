@@ -117,6 +117,21 @@ REQ="cible/integration_rag_lab/requirements.txt"
 pip install -q -r "$REQ"
 ok "dépendances installées ($(python3 --version))"
 
+# Keep the encoder cache inside the clone. Dashboard workers deliberately run
+# offline, so the setup must populate the same cache even when the prebuilt
+# corpus is already present.
+export HF_HOME="$ROOT/.local/huggingface"
+export XDG_CACHE_HOME="$ROOT/.local/cache"
+mkdir -p "$HF_HOME" "$XDG_CACHE_HOME"
+say "Embedding model"
+python3 - "$ENCODER" <<'PY'
+import sys
+from sentence_transformers import SentenceTransformer
+
+SentenceTransformer(sys.argv[1])
+PY
+ok "encodeur disponible hors ligne : $ENCODER"
+
 say "Compatibilité des versions Python"
 python3 - <<'PY'
 import sys

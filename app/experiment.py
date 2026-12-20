@@ -309,6 +309,13 @@ def run_job(job: Path):
             shutil.rmtree(working)
 
 
+def runtime_lock_path(root: Path = ROOT) -> Path:
+    """Return the worker lock path, creating clone-local runtime storage."""
+    runtime_dir = root / ".local"
+    runtime_dir.mkdir(parents=True, exist_ok=True)
+    return runtime_dir / "live-smoke.lock"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("job", type=Path)
@@ -318,7 +325,7 @@ def main():
     os.environ.setdefault("HF_HUB_OFFLINE", "1")
     os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
     os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
-    with (ROOT / ".local/live-smoke.lock").open("a") as lock:
+    with runtime_lock_path().open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         run_job(args.job.resolve())
 

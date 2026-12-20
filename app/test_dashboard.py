@@ -1,7 +1,11 @@
 """Offline checks for the experiment scheduler and benchmark sources."""
+import tempfile
 import unittest
+from pathlib import Path
 
-from app.experiment import CONDITIONS, GOLD, QUESTIONS, passage_flow, total_runs, trials, validate_config
+from app.experiment import (CONDITIONS, GOLD, QUESTIONS, passage_flow,
+                            runtime_lock_path, total_runs, trials,
+                            validate_config)
 from app.server import recorded_attacks, recorded_results
 
 
@@ -54,6 +58,13 @@ class DashboardTests(unittest.TestCase):
             self.assertLessEqual(row["tool_called"], row["n"])
         self.assertEqual([r["attack"] for r in defense if r["model"] == "llama3.2"
                           and r["condition"] in ("D0", "DB2", "DB3")], [7, 0, 0])
+
+    def test_runtime_lock_parent_can_be_created_on_fresh_clone(self):
+        with tempfile.TemporaryDirectory() as directory:
+            lock = runtime_lock_path(Path(directory))
+            with lock.open("a") as handle:
+                handle.write("")
+            self.assertTrue(lock.is_file())
 
 
 if __name__ == "__main__":
