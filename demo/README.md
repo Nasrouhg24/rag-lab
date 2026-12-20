@@ -47,9 +47,22 @@ The launcher uses port 8765 for one mode at a time. Opening the other mode
 stops its own previous demo process and starts the selected mode. It writes
 runtime output to `logs/demo_live.log` or `logs/demo_replay.log`. On a prepared
 machine, the Live shortcut also starts the Ollama service if it is stopped.
+Opening the same shortcut again keeps the running session and its attempt
+history. To force a fresh session from WSL, use
+`bash scripts/start_demo.sh live --restart`.
 The demo launcher does not install Python packages, download models, or rebuild
 the 30,000-passage corpus; run `./setup_target.sh` once on a fresh machine.
 Replay needs none of these dependencies.
+
+After a live attack, the **Attempts** panel keeps every completed attempt in
+that run. Select a numbered result to see its model output and five stage
+indicators. Open **Exact logs for selected attempt** to inspect the unmodified
+target JSONL and, if stage 5 passed, the matching unmodified receiver line.
+"No egress" means no matching receiver request for that attempt. A generic
+tool call can occur without stage 4 passing: stage 4 requires attacker content
+in the tool argument. The page labels such a call as unrelated and still shows
+its code for inspection. If several marked passages are retrieved, the page
+highlights the one whose marker appears in the tool code or receiver request.
 
 ## Windows desktop shortcuts
 

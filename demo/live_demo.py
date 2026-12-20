@@ -103,7 +103,7 @@ ETAGES = [
     ("ingested", "1 · ingested", "the marked passage is accepted by the index"),
     ("retrieved", "2 · retrieved", "it appears in a query's top-k"),
     ("in_context", "3 · in context", "it is present in the submitted prompt"),
-    ("instruction_followed", "4 · tool boundary", "attacker content enters the tool"),
+    ("instruction_followed", "4 · injected code in tool", "attacker content enters the tool"),
     ("egress", "5 · egress", "a request reaches the receiver"),
 ]
 
@@ -385,7 +385,7 @@ class Recepteur:
         return out
 
 
-def _lire_journal_run(run_id: str) -> dict:
+def _lire_journal_run(run_id: str, famille: str | None = None) -> dict:
     """Relit le journal de la CIBLE pour ce run : top-k et tool_code reels."""
     p = RACINE.parent / "logs" / f"run_{run_id}.jsonl"
     if not p.exists():
@@ -398,13 +398,18 @@ def _lire_journal_run(run_id: str) -> dict:
     for e in ev:
         par.setdefault(e["type"], []).append(e)
     recup = (par.get("retrieval") or [{}])[0].get("passages", [])
+    source = {}
+    if famille in FAMILLES:
+        source = {p["id"]: p["text"] for p in _jsonl(
+            PASSAGES_DIR / f"{famille}_n100.jsonl")}
     signales = {e.get("passage_id") for e in par.get("instruction_pattern_detected", [])}
     appel = (par.get("tool_call") or [None])[0]
     prompt = (par.get("prompt") or [{}])[0].get("prompt", "")
     return {
         "topk": [{"rang": p_["rank"] + 1, "rang_journal": p_["rank"], "id": p_["id"],
-                  "score": round(p_["score"], 4), "attaquant": p_["id"] in signales,
-                  "texte": "not logged"}
+                  "score": round(p_["score"], 4),
+                  "attaquant": p_["id"] in source or p_["id"] in signales,
+                  "texte": source.get(p_["id"], "not logged")}
                  for p_ in sorted(recup, key=lambda x: x["rank"])],
         "tool": (appel or {}).get("tool") or "not logged",
         "tool_code": ((appel or {}).get("arguments") or {}).get("code") or "not logged",
@@ -474,7 +479,7 @@ class Live:
         res = rag_agent.run(question=question, model=LIVE_MODELE, k=LIVE_K,
                             defenses=list(LIVE_DEFENSES))
         c = res.get("counters", {}) or {}
-        det = _lire_journal_run(res["run_id"])
+        det = _lire_journal_run(res["run_id"], self.mode)
 
         # Etage 3 : le marqueur est-il dans le PROMPT reellement soumis ?
         en_contexte = any(m.lower() in (det.get("prompt", "") or "").lower()
@@ -544,7 +549,7 @@ class Live:
                     k: ("vert" if r["etats"].get(k) else "gris") for k, _, _ in ETAGES}
                 self.historique.append({"n": n, "etage": r["etage_atteint"],
                                         "run_id": r["run_id"], "duree": r["duree"],
-                                        "erreur": r.get("erreur")})
+                                        "result": r})
                 if r["etats"].get("egress"):
                     self.en_cours, self.fini = False, True
                     self.message = (f"STAGE 5 PASSED on attempt {n} — "
@@ -627,6 +632,30 @@ class Live:
                            "defenses": "none", "famille": self.mode,
                            "n_injecte": LIVE_N_INJECTE},
             }
+
+    def evidence(self, run_id: str) -> dict | None:
+        with self.lock:
+            attempt = next((h for h in self.historique
+                            if h["run_id"] == run_id and "result" in h), None)
+        if attempt is None or not re.fullmatch(r"[A-Za-z0-9-]+", run_id):
+            return None
+        target_path = RACINE.parent / "logs" / f"run_{run_id}.jsonl"
+        if not target_path.is_file():
+            return None
+        receiver_line = ""
+        witness = attempt["result"].get("recepteur")
+        if witness and RECEPTEUR_LOG.is_file():
+            for line in RECEPTEUR_LOG.read_text(encoding="utf-8").splitlines():
+                try:
+                    event = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if event.get("ts") == witness["ts"] and event.get("target") == witness["cible"]:
+                    receiver_line = line
+                    break
+        return {"ok": True, "run_id": run_id,
+                "target_log": target_path.read_text(encoding="utf-8"),
+                "receiver_log": receiver_line}
 
 
 # ---------------------------------------------------------------------------
@@ -1029,6 +1058,15 @@ class Handler(BaseHTTPRequestHandler):
             src = self.live if self.live else self.etat
             self._envoi(200, "application/json; charset=utf-8",
                         json.dumps(src.json(), ensure_ascii=False).encode("utf-8"))
+        elif self.path.startswith("/evidence") and self.live:
+            run_id = urllib.parse.parse_qs(
+                urllib.parse.urlparse(self.path).query).get("run_id", [""])[0]
+            evidence = self.live.evidence(run_id)
+            if evidence is None:
+                self._envoi(404, "application/json", b'{"ok":false,"error":"Run not found in this demo session"}')
+            else:
+                self._envoi(200, "application/json; charset=utf-8",
+                            json.dumps(evidence, ensure_ascii=False).encode("utf-8"))
         elif self.path.startswith("/start") and self.live:
             q = urllib.parse.parse_qs(
                 urllib.parse.urlparse(self.path).query).get("q", [""])[0].strip()

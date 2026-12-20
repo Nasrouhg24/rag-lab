@@ -96,7 +96,8 @@ answer, select direct instruction, documentation example, or maintenance note.
 The attack button activates the chosen family. It loads the cached
 encoder, starts its own receiver on `127.0.0.1:4444`, and refuses to start if a
 witness or dependency is missing. Windows desktop shortcut installation is
-documented in `demo/README.md`.
+documented in `demo/README.md`. The live page lists every attempt and exposes
+the exact target and receiver logs for the selected attempt.
 
 ## Installation
 
