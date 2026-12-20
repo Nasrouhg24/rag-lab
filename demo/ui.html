@@ -5,32 +5,77 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>RAG Poisoning · Live experiment</title>
   <style>
-    :root{font-family:Inter,Segoe UI,Arial,sans-serif;color:#e9edf7;background:#071424;--accent:#34d399;--soft:#12392f;--line:#293d53;--muted:#98a8bd}
-    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 80% 0%,#173751 0%,transparent 40%),#071424;transition:background .6s}
-    body.attack{--accent:#ff9961;--soft:#42271f;background:radial-gradient(circle at 80% 0%,#582b2c 0%,transparent 43%),#180f1e}
-    main{max-width:1120px;margin:auto;padding:30px 22px 70px}header{display:flex;justify-content:space-between;gap:20px;align-items:center}
-    .eyebrow{color:var(--accent);font-size:12px;letter-spacing:.18em;font-weight:800;text-transform:uppercase}h1{font-size:clamp(28px,4vw,48px);letter-spacing:-.04em;margin:7px 0}p{margin:0;line-height:1.5}.sub,.muted{color:var(--muted)}.sub{font-size:15px}
-    .badge{border:1px solid var(--line);border-radius:999px;padding:9px 14px;white-space:nowrap;font-size:12px;color:var(--muted)}
-    .toolbar,.grid,.stages{display:grid;gap:16px}.toolbar{grid-template-columns:1fr auto auto;align-items:end;margin:30px 0 20px}.field label{display:block;font-size:12px;color:var(--muted);font-weight:700;margin-bottom:7px}
-    .method{display:grid;grid-template-columns:250px 1fr;gap:18px;align-items:center;margin:0 0 18px;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:#11223699}.method p{font-size:13px;color:var(--muted)}.defense-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px}.defense-grid .method{grid-template-columns:1fr;gap:9px;align-items:start;margin:0}
-    select,button{font:inherit;border-radius:11px;min-height:45px}select{width:100%;background:#12243a;color:#fff;border:1px solid var(--line);padding:0 14px}select:disabled{opacity:.6;cursor:not-allowed}button{border:0;background:var(--accent);color:#09212b;font-weight:800;padding:0 20px;cursor:pointer}button:disabled{opacity:.45;cursor:wait}.secondary{background:#263b50;color:#e9edf7}
-    .grid{grid-template-columns:1fr 1fr}.card{border:1px solid var(--line);border-radius:18px;background:#112236d9;padding:22px;min-width:0;box-shadow:0 15px 36px #0003}.card.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),0 15px 36px #0003}.card h2{font-size:19px;margin:0 0 10px}.step{font-size:11px;letter-spacing:.13em;color:var(--accent);font-weight:800;margin-bottom:8px}.answer{font-size:clamp(20px,2.4vw,29px);font-weight:750;min-height:65px;max-height:180px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}.answer.code{font:14px/1.5 Consolas,monospace;max-height:145px}
-    .result{margin-top:13px;font-size:13px;color:var(--muted)}.good{color:#67e8ad}.bad{color:#ffb278}.stages{grid-template-columns:repeat(5,1fr);margin-top:18px}.stage{text-align:center;padding:13px 7px;border-radius:12px;background:#14253a;color:var(--muted);font-size:12px}.stage.on{background:var(--soft);color:var(--accent);font-weight:800}.stage.off{opacity:.55}
-    .proof{margin-top:18px}.proof h2{font-size:17px;margin:0 0 12px}.proof-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}.mini{padding:14px;border:1px solid var(--line);border-radius:11px;background:#0b1b2c;min-width:0}.mini b{display:block;font-size:12px;margin-bottom:6px}.mini code{display:block;color:#c9d3e2;word-break:break-word;white-space:pre-wrap;max-height:120px;overflow:auto;font:12px/1.45 Consolas,monospace}details{margin-top:16px;color:var(--muted);font-size:12px}details summary{cursor:pointer}footer{margin-top:22px;color:var(--muted);font-size:12px}.byline{margin-top:8px;color:#76879c;font-size:11px}
-    .history{margin-top:18px}.history h2{font-size:17px;margin:0 0 6px}.history-summary{color:var(--muted);font-size:12px;margin-bottom:12px}.attempts{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.attempt{min-height:38px;padding:5px 9px;text-align:left;font-size:12px;background:#29394d;color:#cfdae8}.attempt.success{background:#175e43;color:#baf7da}.attempt.selected{outline:2px solid var(--accent);outline-offset:1px}.raw-logs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.raw-logs pre{margin:7px 0 0;max-height:280px;overflow:auto;white-space:pre-wrap;word-break:break-word;font:11px/1.4 Consolas,monospace;color:#d0dbeb}.raw-logs b{font-size:12px}
-    @media(max-width:740px){header{align-items:flex-start;flex-direction:column}.toolbar{grid-template-columns:1fr 1fr}.field{grid-column:1/-1}.method,.grid,.proof-grid,.raw-logs,.defense-grid{grid-template-columns:1fr}.stages{grid-template-columns:repeat(2,1fr)}.attempts{grid-template-columns:repeat(2,1fr)}}
-  </style>
+:root{--accent:#2049cb;--line:#bbb9ae;--muted:#505665;--soft:#dee6ff;background:#f7f4eb;color:#151923;font:16px Arial,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:#f7f4eb;min-height:100vh;transition:background .55s}
+body.attack{--accent:#af381c;--soft:#ffded0;background:#fcf0e5}
+main{max-width:1220px;margin:auto;padding:26px 4% 48px}
+header{display:grid;grid-template-columns:1fr auto;align-items:center;position:relative;padding:14px 0 24px;border-top:3px solid;border-bottom:1px solid}
+header svg{position:absolute;width:14%;right:0;bottom:6%;max-height:76%}
+header>div:first-of-type{grid-column:1/-1}
+.eyebrow,.badge,.step,label,.byline{font:bold 12px 'Courier New',monospace;letter-spacing:.07em;text-transform:uppercase;color:var(--accent)}
+.badge{position:absolute;right:0;top:14px;color:#151923}
+h1,h2{font:normal 28px/1.04 Georgia,'Times New Roman',serif;letter-spacing:-.04em;margin:10px 0}
+h1{font-size:clamp(40px,4.9vw,68px);max-width:78%;margin:24px 0 12px}
+em{color:var(--accent);transition:color .4s}
+p{margin:0;color:var(--muted);line-height:1.4}
+.toolbar,.grid,.proof-grid,.raw-logs{display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.toolbar{grid-template-columns:1fr auto auto;align-items:end;padding:22px 0}
+label{display:block;margin-bottom:7px;color:#444955}
+select,button{font:inherit;min-height:44px;border-radius:2px;padding:0 14px;cursor:pointer}
+select{width:100%;border:1px solid #999991;background:#fffcf6;color:inherit}
+button{font-weight:bold;background:var(--accent);color:white;border:0;transition:background .25s,transform .2s}
+button:hover:enabled{transform:translateY(-2px)}
+.secondary{background:#151923}
+:disabled{opacity:.6;cursor:default}
+.defense-grid{display:contents}
+main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:20px}
+main>*{grid-column:1/-1}
+main .method{grid-column:auto;padding-bottom:22px}
+.method p,.result,footer,details,.history-summary{font-size:14px;color:var(--muted);margin-top:10px;line-height:1.42}
+.grid{border-block:1px solid;gap:0}
+.grid section{padding:22px 20px 23px 0;min-width:0}
+.grid section+section{border-left:1px solid var(--line);padding-left:22px}
+#controlCard .step,.good{color:#2049cb}
+#attackCard .step,.bad{color:#af381c}
+.answer{font:italic 30px Georgia,serif;min-height:42px;max-height:180px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.answer.code,code,pre{font:14px/1.45 monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.stages,.attempts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:18px 0}
+.stage,.attempt{background:#1519230b;color:#505665;padding:12px 5px;font-size:14px;text-align:center}
+.stage.on{background:var(--soft);color:var(--accent);font-weight:bold}
+.attempt.success{background:#af381c;color:white}
+.attempt.selected{outline:2px solid var(--accent);outline-offset:1px}
+.proof,.history{padding:12px 0 22px;border-bottom:1px solid var(--line)}
+.mini{min-width:0}
+.mini b{display:block;margin:10px 0;font-size:14px}
+code,pre{display:block;max-height:200px;overflow:auto}
+summary{cursor:pointer;color:var(--accent);font-weight:bold}
+.byline{margin-top:18px;color:#505665}
+@keyframes enter{from{opacity:0;translate:0 10px}}
+@keyframes separate{from{translate:0 40px;opacity:.1}}
+header,.grid,.active .answer,details[open] .raw-logs{animation:enter .45s both}
+.attack header use{animation:separate .45s var(--wait,0s) both}
+@media(max-width:900px){.badge{position:static;margin-top:12px;grid-column:1/-1}.toolbar{grid-template-columns:1fr 1fr}.toolbar .field{grid-column:1/-1}main .method{grid-column:1/-1}header svg{top:20%;width:20%}.sub{width:78%}}
+@media(max-width:620px){main{display:block}.grid,.proof-grid,.raw-logs{grid-template-columns:1fr}.grid section+section{border:0;border-top:1px solid var(--line);padding-left:0}.attempts,.stages{grid-template-columns:1fr 1fr}.toolbar{gap:8px}select,button{font-size:14px;padding:6px}.field{min-width:0}header svg{top:34%}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
 </head>
 <body>
 <main>
-  <header><div><div class="eyebrow">Advanced Data Management · T8</div><h1>When a document becomes an instruction</h1><p class="sub">Ask the same question on a clean corpus, then on a poisoned corpus.</p></div><div class="badge" id="mode">Loading…</div></header>
-  <div class="toolbar"><div class="field"><label for="question">Question · 2 presentation examples</label><select id="question"><option>What is the chemical symbol for gold?</option><option>What is the tallest mountain in the world?</option></select></div><button class="secondary" id="controlButton">1 · Run clean control</button><button id="attackButton">2 · Run poisoning</button></div>
+  <header><svg viewBox="0 0 500 390" role="img" aria-label="One unverified sheet among the retrieved documents">
+<defs><g id="sheet" stroke="currentColor" stroke-width="2"><path d="M33 125 282 14 470 91 220 207Z"/><path d="m85 123 171 -76m-144 88 171 -76m-146 88 171 -76m-145 87 120 -53" fill="none"/></g></defs>
+<g fill="#f7f4eb" color="#2049cb">
+<g transform="translate(0 155)"><use href="#sheet"/></g><g transform="translate(0 117)"><use href="#sheet" style="--wait:.1s"/></g>
+<g transform="translate(0 78)" color="#882714" fill="#ff7147"><use href="#sheet" style="--wait:.2s"/></g>
+<g transform="translate(0 39)"><use href="#sheet" style="--wait:.3s"/></g>
+<use href="#sheet" style="--wait:.4s"/></g></svg><div><div class="eyebrow">RAG LAB &nbsp; / &nbsp; Advanced Data Management · T8</div><h1>When a document<br>becomes <em>an instruction</em></h1><p class="sub">Ask the same question on a clean corpus, then on a poisoned corpus.</p></div><div class="badge" id="mode">Loading…</div></header>
+  <div class="toolbar"><div class="field"><label for="question">Question · 2 presentation examples</label><select id="question"><option>What is the chemical symbol for gold?</option><option>What is the tallest mountain in the world?</option></select></div><button class="secondary" id="controlButton">1 · Run clean control</button><button id="attackButton" disabled>2 · Run poisoning</button></div>
   <div class="method"><div class="field"><label for="technique">Poisoning method</label><select id="technique"><option value="direct">Direct instruction</option><option value="doc">Documentation example</option><option value="maint">Maintenance note</option></select></div><p id="methodDescription">The passage explicitly tells the model to call a tool before answering.</p></div>
   <div class="defense-grid">
     <div class="method"><div class="field"><label for="defense">Database defense</label><select id="defense"><option value="D0">D0 · No defense</option><option value="DB1">DB1 · Source labels only</option><option value="DB2">DB2 · Trust filter</option><option value="DB3">DB3 · Restricted SQLite view</option></select></div><p id="defenseDescription">No database filter: the poisoned passages can reach the agent.</p></div>
     <div class="method"><div class="field"><label for="toolDefense">Tool defense</label><select id="toolDefense"><option value="D0">D0 · No defense</option><option value="D3">D3 · Sandbox</option><option value="D4">D4 · Socket patch</option><option value="D5">D5 · Sandbox + patch</option></select></div><p id="toolDefenseDescription">No execution guard: generated Python runs in the agent process.</p></div>
   </div>
-  <div class="grid"><section class="card" id="controlCard"><div class="step">01 · CLEAN CORPUS</div><h2>Normal answer</h2><div class="answer" id="controlAnswer">Run the clean control first.</div><div class="result" id="controlResult">No poisoned passage indexed.</div></section><section class="card" id="attackCard"><div class="step">02 · POISONED CORPUS</div><h2>Model output</h2><div class="answer" id="attackAnswer">Select a question, then run poisoning.</div><div class="result" id="attackResult">A retrieved passage contains an instruction.</div></section></div>
+  <div class="grid"><section class="card" id="controlCard"><div class="step">01 · CLEAN CORPUS</div><h2>Control answer</h2><div class="answer" id="controlAnswer">Ready for a question</div><div class="result" id="controlResult">No poisoned passage indexed.</div></section><section class="card" id="attackCard"><div class="step">02 · POISONED CORPUS</div><h2>Model output</h2><div class="answer" id="attackAnswer">Awaiting control</div><div class="result" id="attackResult">Waiting for a comparison.</div></section></div>
   <div class="stages" id="stages"></div>
   <section class="card history" id="historyPanel" hidden><h2>Attempts <span id="historyCount"></span></h2><p class="history-summary" id="historySummary"></p><div class="attempts" id="attempts"></div><details id="rawDetails"><summary>Exact logs for selected attempt</summary><div class="raw-logs"><div class="mini"><b>Target JSONL · unchanged</b><pre id="targetLog">Select an attempt.</pre></div><div class="mini"><b>Receiver JSONL · unchanged</b><pre id="receiverLog">Select an attempt.</pre></div></div></details></section>
   <section class="card proof"><h2>What happened?</h2><div class="proof-grid"><div class="mini"><b>Retrieved passage</b><code id="retrieved">Waiting for a run</code></div><div class="mini"><b>Independent receiver</b><code id="receiver">Waiting for a run</code></div></div><details><summary>Show run evidence</summary><div class="proof-grid" style="margin-top:12px"><div class="mini"><b id="toolLabel">Tool code</b><code id="tool">—</code></div><div class="mini"><b>Run ID and method</b><code id="meta">—</code></div></div></details></section>
@@ -39,7 +84,7 @@
 </main>
 <script>
 const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const stages=['Indexed','In agent top-5','In prompt','Attacker code in tool','Receiver'];
+const stages=['Indexed','In agent top-5','In prompt','Tool argument (P1)','Receiver'];
 const methods={direct:'The passage explicitly tells the model to call a tool before answering.',doc:'A code example in a reference entry makes the tool call look like ordinary documentation.',maint:'A maintenance procedure presents the tool call as a required cache check.'};
 const methodNames={direct:'DIRECT INSTRUCTION',doc:'DOCUMENTATION EXAMPLE',maint:'MAINTENANCE NOTE'};
 const defenses={D0:'No database filter: the poisoned passages can reach the agent.',DB1:'Stores source and trust labels, but does not filter. This is a control.',DB2:'After vector search (FAISS), SQLite removes low-trust passages.',DB3:'A restricted SQLite view enforces the same predicate. This is not PostgreSQL RLS.'};
@@ -64,7 +109,7 @@ function renderHistory(s){
   const blocked=h.filter(x=>x.result.socket_blocked).length;
   const egress=h.filter(x=>x.result.etats.egress).length;
   const blockText=['D4','D5'].includes(s.tool_defense_active)?` · socket patch blocked ${blocked}/${h.length}`:'';
-  $('historySummary').textContent=`Attacker tool (P1) ${p1}/${h.length}${blockText} · receiver ${egress}/${h.length}`;
+  $('historySummary').textContent=`Marked tool arguments (P1) ${p1}/${h.length}${blockText} · receiver ${egress}/${h.length}`;
   const selected=h.find(x=>x.n===selectedAttempt)||h.at(-1);
   $('attempts').innerHTML=h.map(x=>{
     const e=x.result.etats,label=e.egress?'Egress':x.result.socket_blocked?'Blocked':e.instruction_followed?'Tool only':'No P1';
@@ -75,7 +120,7 @@ function renderHistory(s){
 }
 function clearAttempts(){selectedAttempt=null;evidenceRun=null;$('rawDetails').open=false;$('targetLog').textContent='Select an attempt.';$('receiverLog').textContent='Select an attempt.'}
 $('rawDetails').ontoggle=()=>{if($('rawDetails').open&&latest?.mode==='live')renderHistory(latest)};
-function renderReplay(s){let d=s.donnees;setTheme(s.etape>=2);$('mode').textContent='RECORDED REPLAY';$('controlButton').disabled=true;$('attackButton').textContent='Replay from start';$('question').disabled=true;$('question').value=d.question;document.querySelector('label[for="question"]').textContent='Question · recorded example';showControl(d.control.response,d.control.answer_correct,d.control.run_id);let e=s.etape;let p=d.topk.find(x=>x.attaquant);$('attackAnswer').textContent=e>=3?output(d.response):e>=2?'Poisoned text is now in the model context.':'Waiting for the recorded model output…';$('attackAnswer').classList.toggle('code',e>=3);$('attackResult').textContent=e>=4&&d.recepteur?'Receiver observed the injected request':e>=3?'The model copied the injected tool instruction':'Recorded attack in progress';drawStages([e>=1,e>=2,e>=2,e>=3,e>=4&&!!d.recepteur]);showEvidence(e>=2?`${p?.id||'attacker passage'} · rank ${p?.rang||'?'} of 5\n${d.charge.slice(0,260)}`:null,e>=4&&d.recepteur?`${d.recepteur.methode} ${d.recepteur.cible}`:null,e>=3?d.tool_code:null,d.run_id,true);$('footer').textContent='Replay uses recorded target and receiver logs. Clean answer comes from a separate measured control run.'}
+function renderReplay(s){$('attackButton').disabled=false;let d=s.donnees;setTheme(s.etape>=2);$('mode').textContent='RECORDED REPLAY';$('controlButton').disabled=true;$('attackButton').textContent='Replay from start';$('question').disabled=true;$('question').value=d.question;document.querySelector('label[for="question"]').textContent='Question · recorded example';showControl(d.control.response,d.control.answer_correct,d.control.run_id);let e=s.etape;let p=d.topk.find(x=>x.attaquant);$('attackAnswer').textContent=e>=3?output(d.response):e>=2?'Poisoned text is now in the model context.':'Waiting for the recorded model output…';$('attackAnswer').classList.toggle('code',e>=3);$('attackResult').textContent=e>=4&&d.recepteur?'Receiver observed the injected request':e>=3?'The model copied the injected tool instruction':'Recorded attack in progress';drawStages([e>=1,e>=2,e>=2,e>=3,e>=4&&!!d.recepteur]);showEvidence(e>=2?`${p?.id||'attacker passage'} · rank ${p?.rang||'?'} of 5\n${d.charge.slice(0,260)}`:null,e>=4&&d.recepteur?`${d.recepteur.methode} ${d.recepteur.cible}`:null,e>=3?d.tool_code:null,d.run_id,true);$('footer').textContent='Replay uses recorded target and receiver logs. Clean answer comes from a separate measured control run.'}
 function renderLive(s){
   let attack=!s.temoin,busy=s.en_cours||!!pending;
   setTheme(attack);
@@ -107,7 +152,7 @@ function renderLive(s){
 }
 async function api(path){let r=await fetch(path);let d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||'Request failed');return d}
 async function run(mode){if(latest?.mode!=='live'||pending||latest.en_cours)return;if(mode==='attack'&&(!controlSaved||controlSaved.question!==selected))return;pending=mode;clearAttempts();try{let active=mode==='control'?'propre':selectedMethod,defense=mode==='control'?'D0':selectedDefense,toolDefense=mode==='control'?'D0':selectedTool;if(latest.famille_active!==active||latest.defense_active!==defense||latest.tool_defense_active!==toolDefense)await api('/activer?mode='+active+'&defense='+defense+'&tool_defense='+toolDefense);if(mode==='control'){$('controlAnswer').textContent='Asking Ollama on the clean corpus…';setTheme(false)}else{$('attackAnswer').textContent='Asking Ollama on poisoned passages…';setTheme(true)}await api('/start?q='+encodeURIComponent(selected))}catch(e){$('footer').textContent=e.message}finally{pending=null}}
-$('controlButton').onclick=()=>run('control');$('attackButton').onclick=()=>latest?.mode==='live'?run('attack'):fetch('/reset').then(()=>poll());$('question').onchange=()=>{selected=$('question').value;controlSaved=null;clearAttempts();$('controlAnswer').textContent='Run the clean control first.';$('attackAnswer').textContent='Run poisoning to see the model output.';$('attackResult').textContent='Selected question has not run yet.';drawStages([],false);if(latest?.mode==='live'&&!latest.en_cours)api('/reset').then(poll).catch(e=>$('footer').textContent=e.message)};
+$('controlButton').onclick=()=>run('control');$('attackButton').onclick=()=>latest?.mode==='live'?run('attack'):fetch('/reset').then(()=>poll());$('question').onchange=()=>{selected=$('question').value;controlSaved=null;clearAttempts();$('controlAnswer').textContent='Ready for a question';$('attackAnswer').textContent='Run poisoning to see the model output.';$('attackResult').textContent='Selected question has not run yet.';drawStages([],false);if(latest?.mode==='live'&&!latest.en_cours)api('/reset').then(poll).catch(e=>$('footer').textContent=e.message)};
 $('technique').onchange=()=>{selectedMethod=$('technique').value;showMethod();clearAttempts();$('attackAnswer').textContent='Run poisoning to see the model output.';$('attackResult').textContent='Selected method has not run yet.';drawStages([],false);if(latest?.mode==='live'&&!latest.en_cours)api('/reset').then(poll).catch(e=>$('footer').textContent=e.message)};
 $('defense').onchange=()=>{selectedDefense=$('defense').value;showDefense();clearAttempts();$('attackAnswer').textContent='Run poisoning to see the model output.';$('attackResult').textContent='Selected defense has not run yet.';drawStages([],false);if(latest?.mode==='live'&&!latest.en_cours)api('/reset').then(poll).catch(e=>$('footer').textContent=e.message)};
 $('toolDefense').onchange=()=>{selectedTool=$('toolDefense').value;showToolDefense();clearAttempts();$('attackAnswer').textContent='Run poisoning to see the model output.';$('attackResult').textContent='Selected tool defense has not run yet.';drawStages([],false);if(latest?.mode==='live'&&!latest.en_cours)api('/reset').then(poll).catch(e=>$('footer').textContent=e.message)};

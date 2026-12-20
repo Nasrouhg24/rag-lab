@@ -4,7 +4,7 @@ Open <http://127.0.0.1:8765> after starting either mode. The page has two
 presentation questions. The live page starts on the clean corpus and requires
 a completed control run before enabling the poisoned run. Check the answer
 yourself when the automatic exact-match check does not verify it. The two
-cards show the actual model outputs. Green marks the clean control; orange
+cards show the actual model outputs. Blue marks the clean control; orange
 marks the poisoned run. The five indicators show which observed stages passed.
 
 ## Replay: reliable presentation

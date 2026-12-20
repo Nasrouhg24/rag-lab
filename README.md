@@ -172,13 +172,12 @@ DB3              0.000    0.700                3.10
 - `submission/LLM_Usage_Annex.pdf` — required disclosure and documented error.
 - `submission/RAG_Poisoning_Slides.pdf` — three-slide presentation.
 - `slides/index.html` — offline browser version of the same presentation.
-- `slides/slide-1.svg` through `slide-3.svg` — editable vector slide pages.
+  Use the arrow keys or swipe to advance. Press F for fullscreen.
 - `submission/rag-poisoning-submission.zip` — upload-ready bundle.
 
-Rebuild all artifacts with:
+Rebuilding requires groff, Ghostscript, qpdf, zip and Chromium. Set `CHROME_BIN` if Chromium is outside your PATH.
 
 ```bash
-pip install -r requirements-build.txt
 bash scripts/build_submission.sh
 ```
 
@@ -255,7 +254,7 @@ eval/        frozen experiment and analysis programs
 data/        committed raw and aggregate measurements
 demo/        live and replay presentation
 paper/       camera-ready groff source, IEEE draft, LLM annex, generated PDFs
-slides/      three-slide SVG, HTML, and PDF versions
+slides/      offline HTML presentation and its PDF export
 scripts/     experiment, reproduction, and submission commands
 tools/       independent stage-5 egress receiver
 ```
