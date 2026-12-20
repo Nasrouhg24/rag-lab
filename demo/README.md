@@ -52,6 +52,22 @@ protective filter. DB3 is an SQLite connection restriction, not PostgreSQL
 row-level security. The published DB grid measured the direct family; using
 other payload families here is an exploratory live demo.
 
+The trust labels are assigned from the ingestion path, not inferred by FAISS
+or by the model: clean snapshot passages are `nq-core` at level 100, and
+injected passages are `external-contrib` at level 20. DB2/DB3 use a threshold
+of 60. This requires a real ingestion process to identify provenance reliably.
+
+The separate **Tool defense** selector offers D0 (none), D3 (CPU/memory-limited
+subprocess), D4 (process-local socket patch), and D5 (both). It passes the
+selected flags to the real agent. The attempt summary shows P1 (attacker
+content in the tool argument) separately from receiver-confirmed egress.
+D4 and D5 act after model generation, so a run may have P1=yes and
+receiver=no. The socket-block indicator comes from D4's runtime patch counter
+or D5's target log; only the independent receiver can confirm egress. A
+missing socket-block event does not prove that no connection was attempted.
+Combining a tool condition with DB1–DB3 is exploratory; the paper measured
+these grids separately.
+
 For presentation reliability, live runs cap each Ollama answer at 256 tokens
 and set a 60-second request timeout. This cap is recorded in each live run log.
 The measured paper grids used the model default, so live counts are a fresh

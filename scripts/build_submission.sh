@@ -17,8 +17,14 @@ ps2pdf "$build_dir/paper.ps" paper/RAG_Poisoning_Paper.pdf
 groff -Tps paper/llm_annex.roff > "$build_dir/annex.ps"
 ps2pdf "$build_dir/annex.ps" paper/LLM_Usage_Annex.pdf
 
-groff -Tps -P-pa4 -P-l slides/presentation.roff > "$build_dir/slides.ps"
-ps2pdf "$build_dir/slides.ps" slides/RAG_Poisoning_Slides.pdf
+slide_python="python3"
+if [ -x venv/bin/python ] && venv/bin/python -c 'import matplotlib' >/dev/null 2>&1; then
+  slide_python="venv/bin/python"
+elif ! python3 -c 'import matplotlib' >/dev/null 2>&1; then
+  echo "Matplotlib is required to rebuild the slides: pip install -r requirements-build.txt" >&2
+  exit 1
+fi
+"$slide_python" slides/build_slides.py
 
 test "$(qpdf --show-npages paper/RAG_Poisoning_Paper.pdf)" = 4
 test "$(qpdf --show-npages paper/LLM_Usage_Annex.pdf)" = 1

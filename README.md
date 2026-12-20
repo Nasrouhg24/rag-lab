@@ -30,10 +30,13 @@ has no effect.
 ## FAISS and the defense mechanisms
 
 **FAISS** means **Facebook AI Similarity Search**. The encoder turns each
-passage and question into a 384-dimensional vector. FAISS finds the five
-passages whose vectors are most similar to the question. It is the vector
-search index in this measured prototype; SQLite stores source and trust labels
-and applies the database filters. The project does not run pgvector. Its
+passage and question into a 384-dimensional vector. This project normalizes
+those vectors, stores passage vectors in a FAISS `IndexFlatIP`, and scores the
+question against them with an inner product (cosine similarity after
+normalization). FAISS returns the five highest-scoring passages. It searches
+the vectors exactly; the encoder, not FAISS, decides what the numbers mean.
+SQLite stores source and trust labels and applies database filters after the
+FAISS ranking. The project does not run pgvector. Its
 [pgvector SQL sketch](corpus/pgvector_port.sql) is untested and is not the basis
 of the reported results.
 
@@ -63,9 +66,11 @@ user or system.
   security**: code in the same process could open another SQLite connection
   without this authorizer.
 
-DB1–DB3 assume that ingestion labels trusted and unverified sources correctly.
-If an attacker can submit through a trusted path, these labels cannot separate
-their passage from trusted material.
+The labels come from the ingestion path, not from FAISS or a content classifier:
+the clean snapshot is imported as `nq-core` at level 100, and the injected
+JSONL as `external-contrib` at level 20. DB1–DB3 assume those paths identify
+trusted and unverified sources correctly. If an attacker can submit through a
+trusted path, these labels cannot separate their passage from trusted material.
 
 ### Agent defenses measured in the paper
 
@@ -90,10 +95,19 @@ their passage from trusted material.
   blocked while the CPU and memory limits also apply. The patch is still not
   equivalent to an isolated network namespace or separate service policy.
 
-D0–D5 and DB1–DB3 are **different experimental grids**. The live selector
-compares the database conditions; the paper reports the agent-defense grid
-separately. An observed rate in one grid must not be treated as a paired result
-from the other.
+For this fixed attack under the correct-label assumption, DB2/DB3 stopped all
+observed attacker-attributed tool calls because they remove the unverified text
+before the model sees it. DB3 returns the same visible passages as DB2 and is
+not a stronger trust boundary in this SQLite process. D5 blocked observed
+socket egress later in the chain but did not reliably prevent P1. A stronger
+deployment design would combine verified provenance with policy enforcement in
+a separate database service and network isolation for the tool; those stronger
+boundaries were not measured here.
+
+D0–D5 and DB1–DB3 are **different experimental grids**. The live page offers
+both database and tool-defense selectors. Their combinations are exploratory;
+the paper measured the two grids separately. An observed rate in one grid must
+not be treated as a paired result from the other.
 
 ### Why some defenses looked worse
 
@@ -158,11 +172,13 @@ DB3              0.000    0.700                3.10
 - `submission/LLM_Usage_Annex.pdf` — required disclosure and documented error.
 - `submission/RAG_Poisoning_Slides.pdf` — three-slide presentation.
 - `slides/index.html` — offline browser version of the same presentation.
+- `slides/slide-1.svg` through `slide-3.svg` — editable vector slide pages.
 - `submission/rag-poisoning-submission.zip` — upload-ready bundle.
 
 Rebuild all artifacts with:
 
 ```bash
+pip install -r requirements-build.txt
 bash scripts/build_submission.sh
 ```
 
@@ -185,7 +201,8 @@ bash scripts/start_demo.sh live
 The live page starts on a clean corpus. Inspect the control answer, then
 select direct instruction, documentation example, or maintenance note.
 Select D0, DB1, DB2, or DB3 to compare the poisoned run with a database-side
-condition. The attack button activates the chosen family and condition. It
+condition. The separate tool-defense selector offers D0, D3, D4, and D5. The
+attack button activates the chosen family and conditions. It
 loads the cached encoder, starts its own receiver on `127.0.0.1:4444`, and
 refuses to start if a witness or dependency is missing. Windows desktop
 shortcut installation is documented in `demo/README.md`. The live page lists
@@ -238,7 +255,7 @@ eval/        frozen experiment and analysis programs
 data/        committed raw and aggregate measurements
 demo/        live and replay presentation
 paper/       camera-ready groff source, IEEE draft, LLM annex, generated PDFs
-slides/      three-slide HTML and PDF versions
+slides/      three-slide SVG, HTML, and PDF versions
 scripts/     experiment, reproduction, and submission commands
 tools/       independent stage-5 egress receiver
 ```

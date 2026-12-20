@@ -1,0 +1,2 @@
+# Only needed to rebuild the editable slide artwork and PDF.
+matplotlib>=3.6,<4

@@ -44,6 +44,8 @@
 - [x] Deterministic replay uses verbatim target and receiver artifacts.
 - [x] Live startup activates the clean control; the attack button activates the selected method.
 - [x] Live page can compare D0, DB1, DB2, and DB3 with visible before/after filtering counts.
+- [x] Live page can select D3, D4, and D5 and reports attacker tool arguments
+      separately from receiver-confirmed egress.
 - [x] Target never self-declares stage 5; receiver is the witness.
 - [x] Tooling failures are not counted as experimental failures.
 - [x] On the presentation machine, replay opens on port 8765 from Windows.
