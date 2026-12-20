@@ -14,6 +14,9 @@ Repository: **<https://github.com/Nasrouhg24/rag-lab>**
 
 Team: **Nasreddine El Gourji · Youssef Guerairate · Oussama Ghiati**
 
+The experimental PostgreSQL/pgvector port is developed on branch
+`experiment/postgres-pgvector`; see `POSTGRES_EXPERIMENT.md` on that branch.
+
 ## Headline result
 
 On 30 covered questions with Llama 3.2 3B, the observed no-defense attack rate

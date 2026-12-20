@@ -12,6 +12,7 @@
 # Python environments and caches
 /venv/
 /.venv/
+/.runtime/
 __pycache__/
 *.py[cod]
 .pytest_cache/
