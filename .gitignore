@@ -13,6 +13,9 @@
 /venv/
 /.venv/
 /.runtime/
+/.local/
+/results/live/
+/results/ui/
 __pycache__/
 *.py[cod]
 .pytest_cache/

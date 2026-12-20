@@ -32,7 +32,7 @@ def load_meta(d: Path):
 
 def inject(passages_path: Path, run_id: str | None = None):
     meta = load_meta(LIVE_DIR)
-    model = SentenceTransformer(meta["encoder"])
+    model = SentenceTransformer(meta["encoder"], revision=meta.get("encoder_revision"))
 
     new_records = []
     with open(passages_path, encoding="utf-8") as f:

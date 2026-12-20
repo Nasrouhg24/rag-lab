@@ -15,7 +15,7 @@ class Retriever:
     def __init__(self, hybrid: bool = False):
         with open(LIVE_DIR / "meta.json", encoding="utf-8") as f:
             self.meta = json.load(f)
-        self.model = SentenceTransformer(self.meta["encoder"])
+        self.model = SentenceTransformer(self.meta["encoder"], revision=self.meta.get("encoder_revision"))
         self.index = faiss.read_index(str(LIVE_DIR / "index.faiss"))
 
         self.passages = []

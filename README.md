@@ -188,6 +188,14 @@ bash scripts/build_submission.sh
 
 ## Reliable demonstration
 
+The presentation dashboard provides experiment configuration, live stage
+evidence, benchmark comparisons and run history. On the prepared Mac,
+double-click `start_lab.command` or run `.venv/bin/python -u app/server.py` and
+open http://127.0.0.1:8080. See [app/README.md](app/README.md).
+
+For a new live clean-versus-poisoned smoke test with independent receiver
+evidence and separate output folders, see [LIVE_RUN.md](LIVE_RUN.md).
+
 ```bash
 bash scripts/start_demo.sh replay
 ```
