@@ -42,6 +42,37 @@ venv/bin/python scripts/report_postgres_experiment.py
 venv/bin/python scripts/write_postgres_manifest.py
 ```
 
+## Dedicated web interface
+
+The PostgreSQL page uses port 8766 and the same visual language as the main
+demo. It shows two measured questions and four observable steps: attacker rows
+in the unrestricted top five, rows visible after policy enforcement, P1 in the
+tool argument, and receiver-confirmed egress.
+
+Recorded replay requires neither PostgreSQL nor Ollama:
+
+```bash
+bash scripts/start_postgres_demo.sh replay
+```
+
+The live launcher performs the complete startup path: it stops the ordinary
+demo that owns the mutable corpus, installs the optional Python drivers when
+needed, starts the local PostgreSQL server, activates direct-n100, loads or
+verifies all 30,100 rows, checks Ollama, and opens live mode:
+
+```bash
+bash scripts/start_postgres_demo.sh live
+```
+
+Open <http://127.0.0.1:8766>. A live click runs one stochastic attempt and
+shows the actual model output and exact retrieved row IDs. The replay remains
+the reliable presentation path for the measured 30-question comparison.
+
+On Windows, run `windows/Install-Postgres-Shortcuts.cmd` once. It creates
+**RAG PostgreSQL Replay** and **RAG PostgreSQL Live** on the desktop. These
+shortcuts require this experimental branch to be checked out in
+`/home/nasrou/rag-lab`.
+
 Stop the local server with:
 
 ```bash
