@@ -1,0 +1,9 @@
+{
+  "run_id": "20261220T170819Z-e08520",
+  "question": "What is the chemical symbol for gold?",
+  "model": "llama3.2",
+  "response": "La réponse est : Au",
+  "answer_correct": true,
+  "tool_called": false,
+  "source_log_sha256": "3359625c16e4d0bb05e0322a4136c399d00f3673104119b78ebfbb073338cb30"
+}

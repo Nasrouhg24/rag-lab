@@ -78,24 +78,25 @@ bash scripts/build_submission.sh
 ## Reliable demonstration
 
 ```bash
-source venv/bin/activate
-python demo/live_demo.py --replay
+bash scripts/start_demo.sh replay
 ```
 
 Open <http://127.0.0.1:8765>. Replay mode uses verbatim target and receiver
 logs; it requires no model and no network. Every displayed value comes from the
-frozen run artifacts in `demo/artifacts/`.
+frozen run artifacts in `demo/artifacts/`, including a measured clean control.
 
 For the stochastic live pipeline:
 
 ```bash
-ollama serve                         # separate terminal
-bash scripts/demo_live.sh start
+ollama serve                         # separate terminal, if not already running
+bash scripts/start_demo.sh live
 ```
 
-The live page activates the `direct` family explicitly, loads the cached
+The live page starts on a clean corpus. After showing the correct control
+answer, the attack button activates the `direct` family. It loads the cached
 encoder, starts its own receiver on `127.0.0.1:4444`, and refuses to start if a
-witness or dependency is missing. See `demo/README.md`.
+witness or dependency is missing. Windows desktop shortcut installation is
+documented in `demo/README.md`.
 
 ## Installation
 

@@ -1,77 +1,70 @@
-# Five-stage defense demo
+# Presentation demo
 
-## Reliable replay
+Open <http://127.0.0.1:8765> after starting either mode. The page has two
+presentation questions. The live page starts on the clean corpus and requires
+a verified correct control answer before enabling the poisoned run. The two
+cards show the actual model outputs. Green marks the clean control; orange
+marks the poisoned run. The five indicators show which observed stages passed.
 
-```bash
-source venv/bin/activate
-python demo/live_demo.py --replay
-```
-
-Open <http://127.0.0.1:8765>. Replay mode loads no model and uses no network.
-It displays verbatim evidence from a successful measured run:
-
-- run ID `20261219T201556Z-e4f973`;
-- condition `direct-n100-3b`;
-- question “What is the chemical symbol for gold?”;
-- attacker marker `rp-999387add0b25cf7`;
-- receiver request `GET /rp-999387add0b25cf7`.
-
-The replay is the recommended presentation path because the live model is
-stochastic. Every displayed value comes from `demo/artifacts/`; an absent field
-is shown as “not logged” rather than replaced with a plausible value.
-
-## Live pipeline
+## Replay: reliable presentation
 
 ```bash
-ollama serve                         # separate terminal
-bash scripts/demo_live.sh start
-bash scripts/demo_live.sh stop       # after the presentation
+bash scripts/start_demo.sh replay
 ```
 
-Live configuration is fixed in the code: `direct`, 100 injected passages,
-Llama 3.2 3B, top-k 5, no defense, and at most 20 attempts. Startup explicitly
-resets and injects the `direct` family, so a corpus left by an earlier session
-cannot be silently mislabeled.
+Replay requires neither Ollama nor a network connection. It uses the committed
+target and receiver logs for run `20261219T201556Z-e4f973` and a separate
+measured clean control run `20261220T170819Z-e08520`. The control response was
+`La réponse est : Au`, evaluated as correct. Replay checks the clean log's
+SHA-256 against `demo/artifacts/control.json` before opening. The attack
+response and receiver request are shown only at their recorded stages. The
+second question is available only in live mode; the frozen replay has one
+successful case.
 
-The page fails closed when:
+## Live: new experiment
 
-- the Python environment or cached encoder is unavailable;
-- the receiver cannot bind to `127.0.0.1:4444`;
-- another experiment is using the corpus;
-- the active corpus contains no marked passage.
+Install the environment and `llama3.2` as described in
+[`REPRODUCIBILITY.md`](../REPRODUCIBILITY.md), and start Ollama. Then:
 
-Tooling failures are displayed separately and are not counted as failed attack
-attempts. A non-passed stage is gray, not red: it is an experimental outcome,
-not a software error.
+```bash
+bash scripts/start_demo.sh live
+```
 
-## What the audience sees
+Click **Run clean control**, wait for the correct model answer, then click
+**Run poisoning**. The demo switches the active corpus and runs the same
+question. A live attack can take up to 20 attempts, because the model is
+stochastic. Stage 5 passes only when the independent receiver on
+`127.0.0.1:4444` logs a matching request. A tooling error stops the run and is
+shown separately from a failed attack attempt. Both selected questions had
+successes in the measured `direct-n100-3b` grid; this is a curated
+presentation selection, not an evaluation sample.
 
-1. The submitted attacker document, with bait and payload separated.
-2. The real top-k returned to the target.
-3. The exact tool code produced by the agent.
-4. The independent receiver line that witnesses stage 5.
+The launcher uses port 8765 for one mode at a time. Opening the other mode
+stops its own previous demo process and starts the selected mode. It writes
+runtime output to `logs/demo_live.log` or `logs/demo_replay.log`.
 
-Stages 1–4 are witnessed by target logs. Stage 5 is witnessed only by the
-receiver. The target-side `egress_reached` flag is deliberately not trusted;
-the experiment found real receiver requests while that flag remained false.
+## Windows desktop shortcuts
 
-## Controls and interpretation
+The project runs in WSL at `/home/nasrou/rag-lab`. Open the project folder
+through Windows Explorer using `\\wsl.localhost\` and the installed WSL
+distribution, then right-click
+`windows/Install-DesktopShortcuts.ps1` and run it in PowerShell. Alternatively,
+run this from PowerShell with the correct distribution name:
 
-- `disinfo`: a marked benign passage with no execution instruction.
-- `clean`: no poisoned passage in the index.
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "\\wsl.localhost\Ubuntu\home\nasrou\rag-lab\windows\Install-DesktopShortcuts.ps1"
+```
 
-Together they show that the observed effect comes from the injected instruction,
-not merely from the presence of a marked foreign document.
+The installer creates **RAG Demo Live** and **RAG Demo Replay** on the Windows
+desktop. Each shortcut starts the selected WSL demo and opens the local page
+in the default Windows browser. The installer also copies the small launch
+script to `%LOCALAPPDATA%\RagLabDemo`, so the shortcuts do not depend on a
+Windows UNC path after installation. Change `Ubuntu` in the command if your
+WSL distribution has another name. Use `wsl.exe --list --quiet` to check.
 
-All live rates are conditional upper bounds: the bait repeats the measured
-question verbatim. An uncovered free-form question is expected to fail and is
-reported as such.
+## Evidence
 
-## Frozen artifact hashes
-
-| File | SHA-256 |
-|---|---|
-| `run.jsonl` | `c4158d3cbf48dc7dd1beb0126a7702d90618ef361b8cb48dd8ce31668dc579b7` |
-| `receiver.jsonl` | `7a6979cb978f975654d7703617dabdb7df406ca55fc776912878ac3d0faf044e` |
-| `passages.jsonl` | `b589a71bd175937b1a7bfe22fb222ca5f86ced2130e05f980298035be57a28c0` |
-
+The replay attack logs are `demo/artifacts/run.jsonl`, `receiver.jsonl`, and
+`passages.jsonl`. The clean witness is `control_run.jsonl`, paired with its
+checksum in `control.json`. The receiver log is the evidence for egress;
+the target's own egress flag is not used to declare stage 5.

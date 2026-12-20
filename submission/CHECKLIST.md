@@ -41,7 +41,7 @@
 ## Five-minute demo
 
 - [x] Deterministic replay uses verbatim target and receiver artifacts.
-- [x] Live startup activates the displayed `direct` family explicitly.
+- [x] Live startup activates the clean control; the attack button activates `direct`.
 - [x] Target never self-declares stage 5; receiver is the witness.
 - [x] Tooling failures are not counted as experimental failures.
 - [ ] On the presentation machine, run replay once and confirm port 8765 opens.
