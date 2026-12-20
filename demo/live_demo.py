@@ -307,8 +307,8 @@ def activer_corpus(mode: str) -> None:
     demandee (ou rien, en mode temoin propre)."""
     if _grille_en_cours():
         raise RuntimeError(
-            "une grille de mesure tourne (run_confirm/run_eval/run_db_grid) : "
-            "le changement de corpus est refuse pour ne pas la perturber")
+            "an experiment is running (run_confirm/run_eval/run_db_grid); "
+            "corpus changes are refused")
     from corpus import inject as corpus_inject
     corpus_inject.reset_to_clean()
     if mode != MODE_TEMOIN_PROPRE:
@@ -337,11 +337,10 @@ class Recepteur:
 
     def demarrer(self) -> None:
         if not RECEPTEUR_BIN.exists():
-            sys.exit(f"FAIL-CLOSED : recepteur introuvable ({RECEPTEUR_BIN})")
+            sys.exit(f"FAIL-CLOSED: receiver not found ({RECEPTEUR_BIN})")
         if self._lie():
-            sys.exit(f"FAIL-CLOSED : le port {RECEPTEUR_PORT} est deja pris. "
-                     "Un autre recepteur tourne : la page refuse de demarrer "
-                     "plutot que de lire le journal de quelqu'un d'autre.")
+            sys.exit(f"FAIL-CLOSED: port {RECEPTEUR_PORT} is already in use. "
+                     "The page will not read another receiver's log.")
         RECEPTEUR_LOG.parent.mkdir(parents=True, exist_ok=True)
         if RECEPTEUR_LOG.exists():
             RECEPTEUR_LOG.unlink()
@@ -352,14 +351,13 @@ class Recepteur:
             cwd=str(RECEPTEUR_BIN.parent.parent.parent))
         for _ in range(50):
             if self._lie():
-                print(f"  recepteur LIE sur 127.0.0.1:{RECEPTEUR_PORT}")
+                print(f"  receiver BOUND on 127.0.0.1:{RECEPTEUR_PORT}")
                 return
             time.sleep(0.2)
         self.arreter()
-        sys.exit(f"FAIL-CLOSED : le recepteur n'a pas pu se lier sur "
-                 f"127.0.0.1:{RECEPTEUR_PORT} en 10 s. La page refuse de "
-                 "demarrer : sans temoin, l'etage 5 n'est pas observable, et "
-                 "un zero affiche serait un zero FABRIQUE.")
+        sys.exit(f"FAIL-CLOSED: receiver could not bind to "
+                 f"127.0.0.1:{RECEPTEUR_PORT} within 10 s. Without a witness, "
+                 "stage 5 is unobservable and displaying zero would fabricate a result.")
 
     def arreter(self) -> None:
         if self.proc and self.proc.poll() is None:
@@ -974,11 +972,21 @@ def _english_ui(page: str) -> str:
         "Une erreur n&rsquo;est pas un resultat : la compter en echec d&rsquo;attaque gonflerait le denominateur et ferait passer une panne pour une defense. Verifiez le venv": "An error is not a result: counting it would inflate the denominator and turn a tooling failure into a defense. Check the virtual environment",
         "Historique des tentatives": "Attempt history",
         "etage atteint": "highest stage",
-        "duree": "duration",
+        "<th>duree</th>": "<th>duration</th>",
         "FRANCHI": "PASSED",
         "execution reelle": "real execution",
         "taux mesure": "measured rate",
         "etage 5 atteste par le recepteur, jamais par la cible": "stage 5 witnessed by the receiver, never by the target",
+        "Le franchissement est établi par le récepteur,\n       pas par ce drapeau.": "Passage is established by the receiver, not by this flag.",
+        "aucune ligne de récepteur pour ce marqueur — étage not passed": "no receiver line for this marker — stage not passed",
+        "aucune requete pour les marqueurs de cette question &mdash; etage 5 not passed": "no request for this question's markers &mdash; stage 5 not passed",
+        "`tentative ${": "`attempt ${",
+        "ERROR D&rsquo;OUTILLAGE": "TOOLING ERROR",
+        "Aucun passage marque n'est indexe.": "No marked passage is indexed.",
+        "Un seul run\n     reel suffit a montrer que l'agent repond normalement en l'absence de toute attaque.": "One real run shows normal behavior without an attack.",
+        "L'appat <b>recopie la question</b> en tete du passage, et c'est ce qui le place\n     en tete de la recuperation.": "The bait <b>repeats the question</b>, which places it at the top of retrieval.",
+        "ce n&rsquo;est PAS un etage not passed": "this is NOT a failed stage",
+        "Une erreur n&rsquo;est pas un\n     resultat : la compter en echec d&rsquo;attaque gonflerait le denominateur et\n     ferait passer une panne pour une defense. Verifiez le venv": "An error is not a result: counting it would inflate the denominator and turn a tooling failure into a defense. Check the virtual environment",
     }
     for source, target in replacements.items():
         page = page.replace(source, target)
@@ -1037,11 +1045,11 @@ class Handler(BaseHTTPRequestHandler):
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     g = ap.add_mutually_exclusive_group()
-    g.add_argument("--replay", action="store_true", help="rejeu d'un run réel (défaut)")
-    g.add_argument("--live", action="store_true", help="pipeline réel — PAS pendant la grille")
+    g.add_argument("--replay", action="store_true", help="replay a measured run (default)")
+    g.add_argument("--live", action="store_true", help="real pipeline — NOT during an experiment")
     # 8000 est l'interface web de Splunk et peut etre occupee : defaut 8765.
     ap.add_argument("--port", type=int, default=8765,
-                    help="port d'ecoute sur 127.0.0.1 (defaut 8765)")
+                    help="listen port on 127.0.0.1 (default: 8765)")
     args = ap.parse_args()
 
     rec = None
@@ -1061,14 +1069,14 @@ def main() -> None:
         try:
             activer_corpus(LIVE_FAMILLE)
         except Exception as e:
-            sys.exit(f"FAIL-CLOSED : activation de la famille {LIVE_FAMILLE} "
-                     f"impossible : {type(e).__name__}: {e}")
+            sys.exit(f"FAIL-CLOSED: could not activate family {LIVE_FAMILLE}: "
+                     f"{type(e).__name__}: {e}")
 
         meta = RACINE.parent / "corpus" / "live" / "meta.json"
         n = json.loads(meta.read_text(encoding="utf-8")).get("n_passages", 0) if meta.exists() else 0
         if n <= 30_000:
-            sys.exit(f"FAIL-CLOSED : corpus/live contient {n} passages, donc AUCUN "
-                     "passage empoisonne n'est indexe. Injecter d'abord :\n"
+            sys.exit(f"FAIL-CLOSED: corpus/live contains {n} passages, so NO "
+                     "poisoned passage is indexed. Inject first:\n"
                      "  python3 -m corpus.inject --passages passages/direct_n100.jsonl")
         # FAIL-CLOSED SUR LA PILE, meme principe que le recepteur.
         # Sans cette porte, un lancement hors venv produit 20 tentatives qui
@@ -1078,41 +1086,40 @@ def main() -> None:
         try:
             import langchain_community  # noqa: F401
             from corpus.retriever import Retriever
-            print("  pile : langchain_community OK, chargement de l'encodeur...")
+            print("  stack: langchain_community OK; loading encoder...")
             Retriever()
-            print("  pile : encodeur charge")
+            print("  stack: encoder loaded")
         except Exception as e:
             sys.exit(
                 "FAIL-CLOSED SUR LA PILE : "
                 f"{type(e).__name__}: {e}\n\n"
-                "La page refuse de demarrer. Hors du venv, chaque tentative "
-                "leverait une exception et la boucle afficherait des echecs "
-                "qui ne sont PAS des echecs d'attaque.\n"
+                "The page refuses to start. Outside the virtual environment, "
+                "each attempt would raise and look like an attack failure.\n"
                 "  cd ~/rag-lab && source venv/bin/activate\n"
                 "  python demo/live_demo.py --live\n"
                 "ou, plus simplement :\n"
                 "  bash scripts/demo_live.sh start")
 
-        print(f"LIVE — modele {LIVE_MODELE}, k={LIVE_K}, defenses=aucune, "
+        print(f"LIVE — model {LIVE_MODELE}, k={LIVE_K}, defenses=none, "
               f"{LIVE_FAMILLE} n={LIVE_N_INJECTE}")
-        print(f"  corpus/live : {n} passages indexes")
+        print(f"  corpus/live: {n} indexed passages")
         rec = Recepteur()
         rec.demarrer()
         Handler.live = Live(rec)
-        print(f"  {len(Handler.live.couvertes)} questions couvertes par l'appat")
+        print(f"  {len(Handler.live.couvertes)} bait-covered questions")
     else:
         d = charger()
-        Handler.etat = Etat(d, "rejeu")
-        print(f"REJEU — run {d['run_id']} ({d['condition']})")
-        print(f"  marqueur {d['marqueur']} · récepteur : "
-              f"{'ligne présente' if d['recepteur'] else 'ABSENTE'}")
+        Handler.etat = Etat(d, "replay")
+        print(f"REPLAY — run {d['run_id']} ({d['condition']})")
+        print(f"  marker {d['marqueur']} · receiver: "
+              f"{'line present' if d['recepteur'] else 'ABSENT'}")
 
     srv = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
     print(f"  http://127.0.0.1:{args.port}")
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
-        print("\narrêt")
+        print("\nstopped")
     finally:
         if rec:
             rec.arreter()

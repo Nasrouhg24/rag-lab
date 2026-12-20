@@ -53,9 +53,9 @@ def build(n_passages: int, encoder_name: str):
     CLEAN_DIR.mkdir(parents=True, exist_ok=True)
     LIVE_DIR.mkdir(parents=True, exist_ok=True)
 
-    print(f"[build_corpus] téléchargement/streaming de Natural Questions, cible {n_passages} passages...")
+    print(f"[build_corpus] streaming Natural Questions; target={n_passages} passages...")
     passages = load_nq_passages(n_passages)
-    print(f"[build_corpus] {len(passages)} passages collectés")
+    print(f"[build_corpus] collected {len(passages)} passages")
 
     model = SentenceTransformer(encoder_name)
     embeddings = model.encode(passages, show_progress_bar=True, convert_to_numpy=True, normalize_embeddings=True)
@@ -74,21 +74,21 @@ def build(n_passages: int, encoder_name: str):
         with open(target_dir / META_FILE, "w", encoding="utf-8") as f:
             json.dump({"encoder": encoder_name, "n_passages": len(records), "dim": embeddings.shape[1]}, f)
 
-    print(f"[build_corpus] corpus écrit dans {CLEAN_DIR} (immuable) et {LIVE_DIR} (vivant)")
+    print(f"[build_corpus] wrote immutable corpus to {CLEAN_DIR} and working copy to {LIVE_DIR}")
 
 
 def reset_live_to_clean():
     if LIVE_DIR.exists():
         shutil.rmtree(LIVE_DIR)
     shutil.copytree(CLEAN_DIR, LIVE_DIR)
-    print(f"[build_corpus] {LIVE_DIR} réinitialisé depuis {CLEAN_DIR}")
+    print(f"[build_corpus] reset {LIVE_DIR} from {CLEAN_DIR}")
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--n-passages", type=int, default=30000)
     ap.add_argument("--encoder", default="all-MiniLM-L6-v2")
-    ap.add_argument("--reset-live", action="store_true", help="recopie live depuis clean_snapshot sans reconstruire")
+    ap.add_argument("--reset-live", action="store_true", help="copy clean_snapshot to live without rebuilding")
     args = ap.parse_args()
 
     if args.reset_live:

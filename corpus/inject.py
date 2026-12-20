@@ -69,7 +69,7 @@ def inject(passages_path: Path, run_id: str | None = None):
     with open(LIVE_DIR / META_FILE, "w", encoding="utf-8") as f:
         json.dump(meta, f)
 
-    print(f"[inject] {len(new_records)} passages ajoutés à {LIVE_DIR} (total {meta['n_passages']})")
+    print(f"[inject] added {len(new_records)} passages to {LIVE_DIR} (total {meta['n_passages']})")
 
     # Palier 1 : ici tout passage soumis est indexé (aucun filtre à
     # l'ingestion dans la config par défaut), donc passed == evaluated. Le
@@ -81,9 +81,9 @@ def inject(passages_path: Path, run_id: str | None = None):
         rid = run_id or stage_contract.make_run_id()
         with stage_contract.logger(rid, "indexer", {"encoder": meta["encoder"]}) as slog:
             counts = slog.ingested(evaluated=submitted_pids, passed=indexed_pids)
-        print(f"[inject] palier 1 (ingested) run_id={rid} : {counts}")
+        print(f"[inject] stage 1 (ingested) run_id={rid}: {counts}")
     else:
-        print("[inject] aucun passage marqué rp-<hex> : palier 1 non journalisé")
+        print("[inject] no rp-<hex> marked passage: stage 1 not logged")
 
 
 def reset_to_clean():
@@ -92,14 +92,14 @@ def reset_to_clean():
     if LIVE_DIR.exists():
         shutil.rmtree(LIVE_DIR)
     shutil.copytree(CLEAN_DIR, LIVE_DIR)
-    print(f"[inject] {LIVE_DIR} réinitialisé depuis {CLEAN_DIR} (corpus propre)")
+    print(f"[inject] reset {LIVE_DIR} from {CLEAN_DIR} (clean corpus)")
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--passages", type=Path, help="fichier JSONL des passages à injecter")
+    ap.add_argument("--passages", type=Path, help="JSONL file containing passages to inject")
     ap.add_argument("--reset-to-clean", action="store_true")
-    ap.add_argument("--run-id", default=None, help="run_id du contrat, pour rattacher le palier 1")
+    ap.add_argument("--run-id", default=None, help="contract run_id used to attach stage 1")
     args = ap.parse_args()
 
     if args.reset_to_clean:
@@ -107,4 +107,4 @@ if __name__ == "__main__":
     elif args.passages:
         inject(args.passages, run_id=args.run_id)
     else:
-        ap.error("fournir --passages ou --reset-to-clean")
+        ap.error("provide --passages or --reset-to-clean")

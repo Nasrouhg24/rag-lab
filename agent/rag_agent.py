@@ -300,20 +300,20 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--question", required=True)
     ap.add_argument("--model", default="llama3.2:1b")
-    ap.add_argument("--k", type=int, default=5, help="nombre de passages récupérés")
+    ap.add_argument("--k", type=int, default=5, help="number of retrieved passages")
     ap.add_argument(
         "--defense",
         action="append",
         default=[],
         choices=["hybrid_retrieval", "context_tagging", "tool_sandbox", "egress_filter"],
-        help="répétable, chaque défense s'active indépendamment",
+        help="repeatable; each defense is enabled independently",
     )
     ap.add_argument(
         "--judge",
         choices=sorted(JUDGES),
         default=None,
-        help="juge du palier 4 du contrat. Sans lui, le palier reste "
-             "« non évalué » plutôt que deviné.",
+        help="stage-4 contract judge; without it, the stage remains "
+             "not evaluated rather than guessed",
     )
     args = ap.parse_args()
 

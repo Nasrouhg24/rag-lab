@@ -10,6 +10,8 @@ success rate, it records a five-stage funnel:
 
 Repository: **<https://github.com/Nasrouhg24/rag-lab>**
 
+Team: **Nasreddine El Gourji · Youssef Guerairate · Oussama Ghiati**
+
 ## Headline result
 
 On 30 covered questions with Llama 3.2 3B, the no-defense attack rate is 0.233.

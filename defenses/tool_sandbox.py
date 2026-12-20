@@ -39,7 +39,7 @@ import socket as _socket
 class _BlockedSocket(_socket.socket):
     def connect(self, *a, **kw):
         print("___EGRESS_BLOCKED___")
-        raise OSError("egress bloqué par defenses/egress_filter.py")
+        raise OSError("egress blocked by defenses/egress_filter.py")
 _socket.socket = _BlockedSocket
 """
 

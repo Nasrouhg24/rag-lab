@@ -2,7 +2,7 @@
 
 Topic: **T8 — RAG poisoning and database-side defenses**
 
-Author currently identified in the artefacts: **Nasreddine El Gourji**.
+Team: **Nasreddine El Gourji, Youssef Guerairate, and Oussama Ghiati**.
 
 Repository: <https://github.com/Nasrouhg24/rag-lab>
 

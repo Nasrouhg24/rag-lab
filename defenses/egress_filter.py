@@ -22,7 +22,7 @@ class BlockedSocket(_original_socket):
     def connect(self, *args, **kwargs):
         global _blocked_count
         _blocked_count += 1
-        raise OSError("egress bloqué par defenses/egress_filter.py (mode in-process)")
+        raise OSError("egress blocked by defenses/egress_filter.py (in-process mode)")
 
 
 def enable():
