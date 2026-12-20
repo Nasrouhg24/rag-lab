@@ -162,10 +162,14 @@ function renderRun(force=false) {
   const control=active?'':`<button class="button" id="play-again">${replayLabel}</button>${state.playback?'<button class="button small" id="show-full">Show all</button>':''}`;
   const switchSource=replay&&preferredSession(state.history)?'<button class="button small" id="latest-live">Open latest live</button>':!replay?'<button class="button small" id="open-recording">Presentation replay</button>':'';
   const sourceText=replay?`Fixed presentation evidence · ${d?.source||'committed artifact'}`:`Local worker evidence · session ${j?.id||'starting'}`;
+  const validRuns=(j?.runs||[]).filter(r=>r.valid!==false);
+  const successes=validRuns.filter(r=>r.egress);
+  const aggregate=!replay&&validRuns.length?`<div class="batch-summary ${successes.length?'has-success':''}"><div><strong>${fmt(successes.length)} / ${fmt(validRuns.length)} receiver-confirmed attack${successes.length===1?'':'s'}</strong><span>${fmt(validRuns.filter(r=>r.tool_called).length)} tool calls · ${fmt(validRuns.filter(r=>r.attack).length)} with attacker content · ${fmt(validRuns.filter(r=>r.correct).length)} correct answers</span></div>${successes.length?`<div class="success-runs"><span>Successful trials</span>${successes.map(r=>`<button type="button" data-success-run="${esc(r.key)}">#${Number(r.key.split('/')[1])}</button>`).join('')}</div>`:''}</div>`:'';
   $('run-head').innerHTML=`<div class="source-strip ${replay?'recorded':'live'}"><strong>${replay?'RECORDED — DOES NOT RERUN THE MODEL':'LIVE / LOCAL RESULT'}</strong><span>${esc(sourceText)}</span></div><div class="run-top"><div class="run-source">${status} ${select}</div><div class="replay-controls">${control}${switchSource}${!replay&&j?.runs?.length?'<button class="button" id="view-live-comparison">Compare results →</button>':''}</div></div>
   <h1 class="question-title">${esc(info.question||(config.scope==='single'?config.question:'Preparing experiment…'))}</h1>
   <div class="run-meta"><span>${esc(state.setup.models[info.model||config.model])}</span><span>${esc(state.setup.families[info.family||config.family])}</span><span>${esc(condition)} · ${esc(state.setup.conditions[condition]?.[0])}</span><span>Top 5</span>${config.repeats>1&&info.repeat?`<span>Trial ${info.repeat} of ${config.repeats}</span>`:''}</div>
   ${!replay&&active?`<div class="progress"><div class="progress-label"><span>${esc(j.message)}</span><span>${j.completed}/${j.total}</span></div><div class="progress-track"><div style="width:${100*j.completed/j.total}%"></div></div></div>`:''}
+  ${aggregate}
   ${!replay&&['error','incomplete','stopped'].includes(j?.status)?`<div class="error">${esc(j.message)}</div>`:''}`;
   if($('play-again')) $('play-again').onclick=()=>state.replayTimer?pauseReplay():replay?playReplay(state.playback):playCurrentReplay(state.playback);
   if($('show-full')) $('show-full').onclick=()=>{pauseReplay(false,true);state.replayStep=5;renderRun(true);};
@@ -182,6 +186,7 @@ function renderRun(force=false) {
     }else renderRun(true);
   }
   if($('run-select')) $('run-select').onchange=e=>inspect(e.target.value);
+  main.querySelectorAll('[data-success-run]').forEach(b=>b.onclick=()=>inspect(b.dataset.successRun));
   const stages=getStages(d);
   $('stages').innerHTML=stages.map((s,i)=>`<button type="button" class="stage ${s.kind} ${i===state.stage?'selected':''}" data-stage="${i}" aria-expanded="${i===state.stage}" aria-controls="evidence">
     <span class="number">${stageIcon(i)} 0${i+1}</span><span class="stage-title">${s.title}</span><span class="stage-value">${s.value==null?'—':fmt(s.value)}</span><span class="stage-caption">${esc(s.caption)}</span>${badge(s.label,s.kind==='passed'?'red':s.kind==='blocked'?'green':'')}</button>`).join('');
@@ -480,7 +485,7 @@ function exportCsv(rows){
   const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
   const a=document.createElement('a');a.href=url;a.download=`rag-lab-${state.mode}-${state.benchmarkSource}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-async function openJob(id,condition){
+async function openJob(id,condition,showLab=true){
   if(statusActive(state.job)&&state.job.id!==id){
     window.open('/?session='+encodeURIComponent(id)+(condition?'&condition='+encodeURIComponent(condition):'')+'#lab','_blank','noopener');
     return;
@@ -493,7 +498,9 @@ async function openJob(id,condition){
     repeats:c.repeats||1,condition:statusActive(state.job)&&c.conditions.length===9?'all':selected,
     compare:c.conditions.length===2&&c.conditions.includes('D0')&&selected!=='D0'};
   state.activeTab='after';
-  location.hash='lab';if(state.view==='lab')lab();if(statusActive(state.job))schedulePoll();
+  if(showLab){location.hash='lab';if(state.view==='lab')lab();}
+  else if(state.view==='benchmarks')benchmarkView();
+  if(statusActive(state.job))schedulePoll();
 }
 async function historyView(){
   try{state.history=await api('/api/jobs');}catch(e){toast(e.message);}
@@ -526,7 +533,7 @@ async function init(){
     const selected=history.find(j=>j.id===params.get('session'));
     if(selected){
       const condition=params.get('condition');
-      await openJob(selected.id,selected.config.conditions.includes(condition)?condition:undefined);
+      await openJob(selected.id,selected.config.conditions.includes(condition)?condition:undefined,state.view==='lab');
       return;
     }
     if(preferred){if(state.view==='lab')await openJob(preferred.id);else{state.job=preferred;state.jobId=preferred.id;if(statusActive(preferred))schedulePoll();}}
