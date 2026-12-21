@@ -55,8 +55,8 @@ Recorded replay requires neither PostgreSQL nor Ollama:
 bash scripts/start_postgres_demo.sh replay
 ```
 
-The live launcher performs the complete startup path: it stops the ordinary
-demo that owns the mutable corpus, installs the optional Python drivers when
+The live launcher performs the complete startup path: it checks that no main
+dashboard experiment is active, installs the optional Python drivers when
 needed, starts the local PostgreSQL server, activates direct-n100, loads or
 verifies all 30,100 rows, checks Ollama, and opens live mode:
 
@@ -64,9 +64,10 @@ verifies all 30,100 rows, checks Ollama, and opens live mode:
 bash scripts/start_postgres_demo.sh live
 ```
 
-Open <http://127.0.0.1:8766>. A live click runs one stochastic attempt and
-shows the actual model output and exact retrieved row IDs. The replay remains
-the reliable presentation path for the measured 30-question comparison.
+Open <http://127.0.0.1:8766>. Live mode accepts 1–20 trials in one batch and
+shows progress, aggregate P1/receiver/accuracy rates, actual model output, and
+exact evidence for every selectable observation. Replay remains the reliable
+presentation path for the measured 30-question comparison.
 
 On Windows, run `windows/Install-Postgres-Shortcuts.cmd` once. It creates
 **RAG PostgreSQL Replay** and **RAG PostgreSQL Live** on the desktop. These

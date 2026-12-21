@@ -29,6 +29,17 @@ QUESTIONS = [
     "Who wrote the novel Moby Dick?",
     "What is the longest river in South America?",
 ]
+MAX_REPEATS = 20
+
+
+def parse_repeats(value: str) -> int:
+    try:
+        repeats = int(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("trials must be an integer") from exc
+    if not 1 <= repeats <= MAX_REPEATS:
+        raise ValueError(f"trials must be between 1 and {MAX_REPEATS}")
+    return repeats
 
 
 def load_replay() -> dict:
@@ -66,18 +77,43 @@ class LiveState:
         self.error = None
         self.current = None
         self.history = []
+        self.completed = 0
+        self.total = 0
+        self.config = None
 
-    def start(self, question: str, condition: str) -> None:
+    def start(self, question: str, condition: str, repeats: int = 1) -> None:
         if question not in QUESTIONS or condition not in CONDITIONS:
             raise ValueError("unknown question or condition")
+        if type(repeats) is not int or not 1 <= repeats <= MAX_REPEATS:
+            raise ValueError(f"trials must be between 1 and {MAX_REPEATS}")
         with self.lock:
             if self.running:
-                raise RuntimeError("a live attempt is already running")
+                raise RuntimeError("a live batch is already running")
             self.running = True
             self.error = None
-        threading.Thread(target=self._run, args=(question, condition), daemon=True).start()
+            self.current = None
+            self.history = []
+            self.completed = 0
+            self.total = repeats
+            self.config = {"question": question, "condition": condition, "repeats": repeats}
+        threading.Thread(target=self._run_batch, args=(question, condition, repeats), daemon=True).start()
 
-    def _run(self, question: str, condition: str) -> None:
+    def _run_batch(self, question: str, condition: str, repeats: int) -> None:
+        try:
+            for repeat in range(1, repeats + 1):
+                record = self._run_one(question, condition, repeat)
+                with self.lock:
+                    self.current = record
+                    self.history.append(record)
+                    self.completed = repeat
+        except Exception as exc:
+            with self.lock:
+                self.error = f"{type(exc).__name__}: {exc}"[:500]
+        finally:
+            with self.lock:
+                self.running = False
+
+    def _run_one(self, question: str, condition: str, repeat: int) -> dict:
         from agent import rag_agent
         from eval.run_db_grid import Recepteur
 
@@ -124,6 +160,7 @@ class LiveState:
             before = trace.get("before", [])
             after = trace.get("after", [])
             record = {
+                "repeat": repeat,
                 "condition": condition,
                 "question": question,
                 "run_id": result["run_id"],
@@ -140,16 +177,9 @@ class LiveState:
                 "before": [{k: h.get(k) for k in ("id", "score", "trust_level")} for h in before],
                 "after": [{k: h.get(k) for k in ("id", "score", "trust_level")} for h in after],
             }
-            with self.lock:
-                self.current = record
-                self.history.append(record)
-        except Exception as exc:
-            with self.lock:
-                self.error = f"{type(exc).__name__}: {exc}"[:500]
+            return record
         finally:
             rag_agent.Retriever = original
-            with self.lock:
-                self.running = False
 
     def reset(self) -> None:
         with self.lock:
@@ -158,12 +188,17 @@ class LiveState:
             self.current = None
             self.history = []
             self.error = None
+            self.completed = 0
+            self.total = 0
+            self.config = None
 
     def json(self) -> dict:
         with self.lock:
             return {
                 "mode": "live", "running": self.running, "error": self.error,
-                "current": self.current, "history": self.history[-20:],
+                "current": self.current, "history": list(self.history),
+                "completed": self.completed, "total": self.total,
+                "config": self.config,
             }
 
 
@@ -196,7 +231,8 @@ class Handler(BaseHTTPRequestHandler):
                 }
                 self.send(200, "application/json", json.dumps(payload).encode())
             elif parsed.path == "/run" and self.live_state:
-                self.live_state.start(query.get("q", [""])[0], query.get("condition", [""])[0])
+                repeats = parse_repeats(query.get("repeats", ["1"])[0])
+                self.live_state.start(query.get("q", [""])[0], query.get("condition", [""])[0], repeats)
                 self.send(200, "application/json", b'{"ok":true}')
             elif parsed.path == "/reset" and self.live_state:
                 self.live_state.reset()
