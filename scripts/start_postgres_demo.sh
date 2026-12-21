@@ -44,7 +44,8 @@ if [ "$mode" = live ]; then
   [ -x "$python_bin" ] || { echo "Python environment missing. Run ./setup_target.sh once." >&2; exit 1; }
   [ -f corpus/clean_snapshot/meta.json ] || { echo "Clean corpus missing. Run ./setup_target.sh once." >&2; exit 1; }
 
-  # The ordinary live demo owns the same mutable corpus and receiver port.
+  # Migrate/stop only the legacy live demo. The current dashboard uses a
+  # per-job corpus and may remain open while PostgreSQL starts.
   main_pid_file="logs/demo_launcher.pid"
   if [ -f "$main_pid_file" ]; then
     main_pid="$(<"$main_pid_file")"
@@ -54,12 +55,20 @@ if [ "$mode" = live ]; then
     fi
   fi
   for _ in $(seq 1 50); do
-    curl --silent --max-time 1 http://127.0.0.1:8765/state >/dev/null 2>&1 || break
+    curl --fail --silent --max-time 1 http://127.0.0.1:8765/state 2>/dev/null | grep -q '"mode"' || break
     sleep .2
   done
-  if curl --silent --max-time 1 http://127.0.0.1:8765/state >/dev/null; then
-    echo "Stop the ordinary live demo before starting PostgreSQL live mode." >&2
+  if curl --fail --silent --max-time 1 http://127.0.0.1:8765/state 2>/dev/null | grep -q '"mode"'; then
+    echo "Stop the legacy live demo before starting PostgreSQL live mode." >&2
     exit 1
+  fi
+  if dashboard_jobs="$(curl --fail --silent --max-time 2 http://127.0.0.1:8765/api/jobs 2>/dev/null)"; then
+    if ! printf '%s' "$dashboard_jobs" | "$python_bin" -c 'import json,sys
+jobs=json.load(sys.stdin)
+raise SystemExit(any(j.get("status") in {"queued","running","stopping"} for j in jobs))'; then
+      echo "A dashboard experiment is active. Wait for it to finish before PostgreSQL live mode." >&2
+      exit 1
+    fi
   fi
 
   "$python_bin" -c 'import psycopg, pgvector' >/dev/null 2>&1 \
