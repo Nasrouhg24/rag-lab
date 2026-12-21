@@ -200,9 +200,10 @@ evidence and separate output folders, see [LIVE_RUN.md](LIVE_RUN.md).
 bash scripts/start_demo.sh replay
 ```
 
-Open <http://127.0.0.1:8765>. Replay mode uses verbatim target and receiver
-logs; it requires no model and no network. Every displayed value comes from the
-frozen run artifacts in `demo/artifacts/`, including a measured clean control.
+Open <http://127.0.0.1:8765>. Replay mode opens the current dashboard with a
+clearly marked recorded source. It uses verbatim target and receiver logs and
+does not require Ollama to be online. Every displayed value comes from frozen
+run artifacts, including a measured clean control.
 
 For the stochastic live pipeline:
 
@@ -210,16 +211,15 @@ For the stochastic live pipeline:
 bash scripts/start_demo.sh live
 ```
 
-The live page starts on a clean corpus. Inspect the control answer, then
-select direct instruction, documentation example, or maintenance note.
-Select D0, DB1, DB2, or DB3 to compare the poisoned run with a database-side
-condition. The separate tool-defense selector offers D0, D3, D4, and D5. The
-attack button activates the chosen family and conditions. It
-loads the cached encoder, starts its own receiver on `127.0.0.1:4444`, and
-refuses to start if a witness or dependency is missing. Windows desktop
-shortcut installation is documented in `demo/README.md`. The live page lists
-every attempt and exposes the exact target and receiver logs for the selected
-attempt.
+The live shortcut starts Ollama when needed, verifies both local models, and
+opens the newest local session. Configure attack, defense and repetitions in
+the dashboard. Each run starts its own receiver on `127.0.0.1:4444`; every
+attempt and its exact target/receiver evidence remain available in run history.
+
+On Windows, run `windows/Install-DesktopShortcuts.cmd` once. The two shortcuts
+(`RAG Demo Live` and `RAG Demo Replay`) call the repository launcher, survive a
+Windows reboot, and detect code changes after `git pull`. They do not depend on
+the Windows `C:` drive being mounted inside WSL.
 
 ## Installation
 

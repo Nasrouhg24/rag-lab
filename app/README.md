@@ -1,13 +1,13 @@
 # RAG Lab presentation interface
 
-On the prepared Mac, double-click `start_lab.command` from the Finder or run:
+Run:
 
 ```bash
-.venv/bin/python -u app/server.py
+venv/bin/python -u app/server.py
 ```
 
-Open http://127.0.0.1:8080. The server starts the project-local Ollama runtime
-if needed. Keep the terminal running during the presentation.
+Open http://127.0.0.1:8080. On Windows, the desktop shortcuts use the same
+dashboard on port 8765 and handle cold startup automatically.
 
 ## Presentation flow
 

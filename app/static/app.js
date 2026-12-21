@@ -517,7 +517,9 @@ function navigate(){
 }
 async function init(){
   try{const [setup,recorded,replay,history,attacks]=await Promise.all([api('/api/setup'),api('/api/recorded'),api('/api/replay'),api('/api/jobs'),api('/api/attacks')]);
-    const preferred=preferredSession(history);
+    const params=new URLSearchParams(location.search);
+    const replayRequested=params.get('replay')==='1'||setup.default_source==='replay';
+    const preferred=replayRequested?null:preferredSession(history);
     Object.assign(state,{setup,recorded,attacks,replay,detail:replay,history,benchmarkSource:preferred?.id||'recorded'});state.settings.question=setup.gold;if(!setup.ready.models.includes(state.settings.model)&&setup.ready.models.length)state.settings.model=setup.ready.models[0];
     runtime();
     $('present').onclick=()=>{
@@ -529,7 +531,6 @@ async function init(){
       if(e.key==='Escape'&&document.body.classList.contains('presenting'))$('present').click();
     });
     window.addEventListener('hashchange',navigate);navigate();
-    const params=new URLSearchParams(location.search);
     const selected=history.find(j=>j.id===params.get('session'));
     if(selected){
       const condition=params.get('condition');

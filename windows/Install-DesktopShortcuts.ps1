@@ -1,4 +1,5 @@
-# Run once from Windows PowerShell. Creates two real .lnk files on the desktop.
+# Run once from Windows PowerShell. The installed bootstrap always executes
+# the current repository scripts, so future git pulls need no reinstall.
 $ErrorActionPreference = 'Stop'
 $scriptPath = Join-Path $PSScriptRoot 'Launch-Demo.ps1'
 if (-not (Test-Path $scriptPath)) { throw "Missing $scriptPath" }

@@ -31,6 +31,7 @@ JOB_ID = re.compile(r"\d{8}T\d{6}Z-[0-9a-f]{6}")
 RUN_KEY = re.compile(r"(?:D[0-5]|DB[1-3])/\d{3}")
 LOCK = threading.Lock()
 PROCESSES = {}
+APP_VERSION = os.environ.get("RAG_LAB_VERSION", "development")
 
 
 def csv_rows(path):
@@ -230,9 +231,19 @@ class Handler(BaseHTTPRequestHandler):
                 file, media = {"/": ("index.html", "text/html"), "/app.css": ("app.css", "text/css"), "/app.js": ("app.js", "application/javascript")}[path]
                 self.reply(200, (STATIC / file).read_bytes(), media + "; charset=utf-8")
             elif path == "/api/setup":
+                mode_path = ROOT / "logs" / f"dashboard_mode_{self.server.server_port}"
+                try:
+                    default_source = mode_path.read_text(encoding="utf-8").strip()
+                except OSError:
+                    default_source = "live"
+                if default_source not in ("live", "replay"):
+                    default_source = "live"
                 self.reply(200, {"attack_help": ATTACK_HELP, "max_repeats": MAX_REPEATS,
                                  "clean_tool_reference": clean_tool_reference(),
-                                 "conditions": CONDITIONS, "questions": QUESTIONS, "gold": GOLD, "families": FAMILIES, "models": MODELS, "ready": readiness()})
+                                 "conditions": CONDITIONS, "questions": QUESTIONS, "gold": GOLD, "families": FAMILIES, "models": MODELS,
+                                 "default_source": default_source, "ready": readiness()})
+            elif path == "/api/version":
+                self.reply(200, {"version": APP_VERSION})
             elif path == "/api/recorded":
                 self.reply(200, recorded_results())
             elif path == "/api/attacks":
